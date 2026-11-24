@@ -24,12 +24,10 @@ try {
 function buildMainWorldShieldScript(cfg) {
     const streamCfgJson = JSON.stringify({
         streamFps: Number(cfg.streamFps) || 60,
-        streamResolution: cfg.streamResolution || "1080",
-        streamQualityUnlock: cfg.streamQualityUnlock !== false
+        streamResolution: cfg.streamResolution || "1080"
     });
     const exifEnabled = cfg.exifCleanerEnabled !== false ? "true" : "false";
     const torEnabled = cfg.torEnabled ? "true" : "false";
-    const spoofPlatform = cfg.clientIdentity === "discord-windows" ? "Win32" : "Linux x86_64";
 
     return `
 (function() {
@@ -41,49 +39,6 @@ function buildMainWorldShieldScript(cfg) {
     window.__deadcordMainShieldInstalled = true;
 
     try {
-        const overrideWebGL = (proto) => {
-            if (!proto || !proto.getParameter) return;
-            const origGetParam = proto.getParameter;
-            proto.getParameter = function(param) {
-                if (param === 37445) return "Intel Open Source Technology Center";
-                if (param === 37446) return "Mesa DRI Intel(R) HD Graphics (SKL GT2)";
-                if (param === 7936) return "WebKit";
-                if (param === 7937) return "WebKit WebGL";
-                return origGetParam.apply(this, arguments);
-            };
-        };
-        if (typeof WebGLRenderingContext !== "undefined") overrideWebGL(WebGLRenderingContext.prototype);
-        if (typeof WebGL2RenderingContext !== "undefined") overrideWebGL(WebGL2RenderingContext.prototype);
-
-        const sessionNoise = (Math.floor(Math.random() * 3) - 1) || 1;
-        if (typeof CanvasRenderingContext2D !== "undefined") {
-            const origGetImageData = CanvasRenderingContext2D.prototype.getImageData;
-            CanvasRenderingContext2D.prototype.getImageData = function() {
-                const img = origGetImageData.apply(this, arguments);
-                try {
-                    if (img && img.data && img.data.length >= 4 && img.width <= 512 && img.height <= 512) {
-                        img.data[0] = (img.data[0] + sessionNoise) & 255;
-                    }
-                } catch (_) {}
-                return img;
-            };
-        }
-
-        const audioDelta = (Math.random() - 0.5) * 1e-7;
-        if (typeof AudioBuffer !== "undefined" && AudioBuffer.prototype.getChannelData) {
-            const origGetChannelData = AudioBuffer.prototype.getChannelData;
-            AudioBuffer.prototype.getChannelData = function() {
-                const data = origGetChannelData.apply(this, arguments);
-                try {
-                    if (data && data.length > 0 && !data.__deadcordNoised) {
-                        data[0] = data[0] + audioDelta;
-                        data.__deadcordNoised = true;
-                    }
-                } catch (_) {}
-                return data;
-            };
-        }
-
         if (typeof navigator.sendBeacon === "function") {
             const origBeacon = navigator.sendBeacon.bind(navigator);
             navigator.sendBeacon = function(url, data) {
@@ -111,22 +66,6 @@ function buildMainWorldShieldScript(cfg) {
             };
             window.RTCPeerConnection.prototype = OrigRTC.prototype;
         }
-
-        const defineProp = (obj, prop, getter) => {
-            try { Object.defineProperty(obj, prop, { get: getter, configurable: true }); } catch (_) {}
-        };
-        defineProp(navigator, "hardwareConcurrency", () => 8);
-        defineProp(navigator, "deviceMemory", () => 8);
-        defineProp(navigator, "platform", () => ${JSON.stringify(spoofPlatform)});
-        defineProp(navigator, "webdriver", () => false);
-
-        const hideApi = (prop) => {
-            try {
-                Object.defineProperty(navigator, prop, { get: () => undefined, configurable: false });
-            } catch (_) {}
-        };
-        ["getBattery", "connection", "bluetooth", "usb", "serial", "hid"].forEach(hideApi);
-        try { navigator.getGamepads = () => []; } catch (_) {}
     } catch (_) {}
 
     try {
@@ -135,50 +74,48 @@ function buildMainWorldShieldScript(cfg) {
             navigator.mediaDevices.getDisplayMedia = async function(constraints) {
                 constraints = constraints || {};
                 const sc = window.__deadcordStreamConfig || {};
-                if (sc.streamQualityUnlock) {
-                    if (!constraints.video || typeof constraints.video !== "object") {
-                        constraints.video = {};
-                    }
-                    const targetFps = Number(sc.streamFps) || 60;
-                    const targetRes = sc.streamResolution || "1080";
+                if (!constraints.video || typeof constraints.video !== "object") {
+                    constraints.video = {};
+                }
+                const targetFps = Number(sc.streamFps) || 60;
+                const targetRes = sc.streamResolution || "1080";
 
-                    constraints.video.frameRate = { ideal: targetFps, max: targetFps };
+                constraints.video.frameRate = { ideal: targetFps, max: targetFps };
 
+                if (targetRes === "720") {
+                    constraints.video.width = { ideal: 1280, max: 1280 };
+                    constraints.video.height = { ideal: 720, max: 720 };
+                } else if (targetRes === "1080") {
+                    constraints.video.width = { ideal: 1920, max: 1920 };
+                    constraints.video.height = { ideal: 1080, max: 1080 };
+                } else if (targetRes === "1440") {
+                    constraints.video.width = { ideal: 2560, max: 2560 };
+                    constraints.video.height = { ideal: 1440, max: 1440 };
+                } else if (targetRes === "source") {
+                    delete constraints.video.width;
+                    delete constraints.video.height;
+                }
+
+                if (constraints.video.mandatory) {
+                    constraints.video.mandatory.maxFrameRate = targetFps;
                     if (targetRes === "720") {
-                        constraints.video.width = { ideal: 1280, max: 1280 };
-                        constraints.video.height = { ideal: 720, max: 720 };
+                        constraints.video.mandatory.maxWidth = 1280;
+                        constraints.video.mandatory.maxHeight = 720;
                     } else if (targetRes === "1080") {
-                        constraints.video.width = { ideal: 1920, max: 1920 };
-                        constraints.video.height = { ideal: 1080, max: 1080 };
+                        constraints.video.mandatory.maxWidth = 1920;
+                        constraints.video.mandatory.maxHeight = 1080;
                     } else if (targetRes === "1440") {
-                        constraints.video.width = { ideal: 2560, max: 2560 };
-                        constraints.video.height = { ideal: 1440, max: 1440 };
+                        constraints.video.mandatory.maxWidth = 2560;
+                        constraints.video.mandatory.maxHeight = 1440;
                     } else if (targetRes === "source") {
-                        delete constraints.video.width;
-                        delete constraints.video.height;
-                    }
-
-                    if (constraints.video.mandatory) {
-                        constraints.video.mandatory.maxFrameRate = targetFps;
-                        if (targetRes === "720") {
-                            constraints.video.mandatory.maxWidth = 1280;
-                            constraints.video.mandatory.maxHeight = 720;
-                        } else if (targetRes === "1080") {
-                            constraints.video.mandatory.maxWidth = 1920;
-                            constraints.video.mandatory.maxHeight = 1080;
-                        } else if (targetRes === "1440") {
-                            constraints.video.mandatory.maxWidth = 2560;
-                            constraints.video.mandatory.maxHeight = 1440;
-                        } else if (targetRes === "source") {
-                            delete constraints.video.mandatory.maxWidth;
-                            delete constraints.video.mandatory.maxHeight;
-                        }
+                        delete constraints.video.mandatory.maxWidth;
+                        delete constraints.video.mandatory.maxHeight;
                     }
                 }
 
                 const stream = await origGetDisplayMedia(constraints);
 
-                if (sc.streamQualityUnlock && stream && stream.getVideoTracks) {
+                if (stream && stream.getVideoTracks) {
                     const targetFps = Number(sc.streamFps) || 60;
                     stream.getVideoTracks().forEach(track => {
                         const origApply = track.applyConstraints ? track.applyConstraints.bind(track) : null;
@@ -589,7 +526,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const vesktopNative = {
     app: {
         relaunch: () => ipcRenderer.invoke("deadcord:relaunch"),
-        getVersion: () => "1.2.0",
+        getVersion: () => "1.3.0",
         setBadgeCount: () => {},
         supportsWindowsTransparency: () => false,
         getEnableHardwareAcceleration: () => true,
@@ -685,11 +622,10 @@ contextBridge.exposeInMainWorld("DeadcordNative", {
             derivedKeyCache.clear();
         }
         try {
-            if (cfg && (cfg.streamFps !== undefined || cfg.streamResolution !== undefined || cfg.streamQualityUnlock !== undefined)) {
+            if (cfg && (cfg.streamFps !== undefined || cfg.streamResolution !== undefined)) {
                 const patch = {};
                 if (cfg.streamFps !== undefined) patch.streamFps = Number(cfg.streamFps) || 60;
                 if (cfg.streamResolution !== undefined) patch.streamResolution = cfg.streamResolution;
-                if (cfg.streamQualityUnlock !== undefined) patch.streamQualityUnlock = Boolean(cfg.streamQualityUnlock);
                 webFrame.executeJavaScript(`window.__deadcordStreamConfig = Object.assign(window.__deadcordStreamConfig || {}, ${JSON.stringify(patch)});`);
             }
             if (cfg && cfg.exifCleanerEnabled !== undefined) {

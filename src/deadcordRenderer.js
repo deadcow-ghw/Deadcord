@@ -394,10 +394,10 @@
                     React.createElement("div", null,
                         React.createElement("h2", {
                             style: { color: "var(--header-primary, #f2f3f5)", fontSize: "20px", fontWeight: "700", margin: 0 }
-                        }, "Parametres Deadcord v1.2"),
+                        }, "Parametres Deadcord v1.3"),
                         React.createElement("p", {
                             style: { color: "var(--text-muted, #949ba4)", fontSize: "13px", marginTop: "4px", marginBottom: 0 }
-                        }, "Client Discord durci : Tor Fail-Closed, Identite Desktop, Detection Jeux/RPC & E2EE v2.")
+                        }, "Client Discord durci : Tor Fail-Closed, Securite Anti-Ban, Detection Jeux/RPC & E2EE v2.")
                     ),
                     React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px" } },
                         React.createElement("span", {
@@ -722,20 +722,11 @@
 
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
-                        React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Capture d'ecran & Qualite WebRTC"),
-                        React.createElement("span", { style: badgeStyle(cfg.streamQualityUnlock !== false) },
-                            cfg.streamQualityUnlock !== false ? "FLUIDITE OPTIMALE" : "STANDARD"
-                        )
+                        React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Capture d'ecran & Fluidite PipeWire / Wayland"),
+                        React.createElement("span", { style: badgeStyle(true) }, `${cfg.streamFps || 60} FPS — ${cfg.streamResolution || "1080"}p`)
                     ),
-                    React.createElement("label", {
-                        style: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", fontWeight: "500", marginBottom: "12px" }
-                    },
-                        React.createElement("input", {
-                            type: "checkbox",
-                            checked: cfg.streamQualityUnlock !== false,
-                            onChange: (e) => updateConfig({ streamQualityUnlock: e.target.checked })
-                        }),
-                        "Activer la capture haute fluidite (60 FPS & Haute Resolution)"
+                    React.createElement("div", { style: descStyle },
+                        "Optimisation locale de la capture video PipeWire / WebRTC (frequence d'images et resolution natives sans impacter les politiques de compte Discord)."
                     ),
                     React.createElement("div", { style: { display: "flex", gap: "16px", flexWrap: "wrap" } },
                         React.createElement("div", null,
@@ -834,24 +825,6 @@
         } catch (_) {}
     });
 
-    function hookStreamQualityPermissions() {
-        if (!window.Vencord || !window.Vencord.Webpack) {
-            setTimeout(hookStreamQualityPermissions, 200);
-            return;
-        }
-        try {
-            const streamQualityMod = window.Vencord.Webpack.findByProps("canStreamQuality");
-            if (streamQualityMod) {
-                streamQualityMod.canStreamQuality = () => true;
-                if (streamQualityMod.canUseHighVideoUploadQuality) {
-                    streamQualityMod.canUseHighVideoUploadQuality = () => true;
-                }
-            }
-        } catch (_) {}
-    }
-
-    hookStreamQualityPermissions();
-    setInterval(hookStreamQualityPermissions, 5000);
     initGameActivityBridge();
     initDeadcordSettings();
 })();

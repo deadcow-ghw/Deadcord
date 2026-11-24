@@ -1,6 +1,18 @@
 "use strict";
 
 const IDENTITY_PROFILES = {
+    "web-chrome": {
+        id: "web-chrome",
+        label: "Navigateur Web Chrome (Anti-Ban Recommande)",
+        isDesktopClient: false,
+        os: "Linux",
+        os_version: "",
+        browser: "Chrome",
+        browser_version: "131.0.0.0",
+        release_channel: "stable",
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        webUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    },
     "discord-linux": {
         id: "discord-linux",
         label: "Discord Client (Linux Desktop)",
@@ -11,10 +23,10 @@ const IDENTITY_PROFILES = {
         app_arch: "x64",
         browser: "Discord Client",
         browser_version: "33.4.0",
-        client_version: "0.0.85",
+        client_version: "0.0.86",
         release_channel: "stable",
-        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) discord/0.0.85 Chrome/130.0.6723.191 Electron/33.4.0 Safari/537.36",
-        webUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) discord/0.0.86 Chrome/131.0.6778.86 Electron/33.4.0 Safari/537.36",
+        webUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     },
     "discord-windows": {
         id: "discord-windows",
@@ -26,23 +38,11 @@ const IDENTITY_PROFILES = {
         app_arch: "x64",
         browser: "Discord Client",
         browser_version: "33.4.0",
-        client_version: "1.0.9182",
+        client_version: "1.0.9185",
         release_channel: "stable",
-        native_build_number: 58326,
-        userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9182 Chrome/130.0.6723.191 Electron/33.4.0 Safari/537.36",
-        webUserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-    },
-    "web-chrome": {
-        id: "web-chrome",
-        label: "Navigateur Web (Chrome)",
-        isDesktopClient: false,
-        os: "Linux",
-        os_version: "",
-        browser: "Chrome",
-        browser_version: "130.0.0.0",
-        release_channel: "stable",
-        userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-        webUserAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+        native_build_number: 62450,
+        userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9185 Chrome/131.0.6778.86 Electron/33.4.0 Safari/537.36",
+        webUserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
 };
 
@@ -50,9 +50,7 @@ function getIdentityProfile(mode) {
     if (mode && Object.prototype.hasOwnProperty.call(IDENTITY_PROFILES, mode)) {
         return IDENTITY_PROFILES[mode];
     }
-    return process.platform === "win32"
-        ? IDENTITY_PROFILES["discord-windows"]
-        : IDENTITY_PROFILES["discord-linux"];
+    return IDENTITY_PROFILES["web-chrome"];
 }
 
 function patchSuperPropertiesObject(props, mode) {
@@ -73,8 +71,6 @@ function patchSuperPropertiesObject(props, mode) {
     patched.release_channel = profile.release_channel;
     if (profile.native_build_number) {
         patched.native_build_number = profile.native_build_number;
-    } else {
-        delete patched.native_build_number;
     }
     patched.client_event_source = null;
 
@@ -141,8 +137,6 @@ function getMainWorldIdentityPatchScript(mode) {
         });
         if (prof.native_build_number) {
             out.native_build_number = prof.native_build_number;
-        } else {
-            delete out.native_build_number;
         }
         delete out.referrer;
         delete out.referring_domain;

@@ -34,8 +34,7 @@ const DEFAULT_CONFIG = {
     e2eeKey: "",
     streamFps: 60,
     streamResolution: "1080",
-    streamQualityUnlock: true,
-    clientIdentity: process.platform === "win32" ? "discord-windows" : "discord-linux",
+    clientIdentity: "web-chrome",
     gameDetectionEnabled: true,
     rpcServerEnabled: true,
     exifCleanerEnabled: true,
@@ -79,7 +78,6 @@ function sanitizeConfigPatch(patch) {
     if (typeof patch.e2eeKey === "string") out.e2eeKey = patch.e2eeKey.slice(0, 512);
     if (typeof patch.streamFps === "number" && (patch.streamFps === 30 || patch.streamFps === 60)) out.streamFps = patch.streamFps;
     if (typeof patch.streamResolution === "string" && VALID_RESOLUTIONS.has(patch.streamResolution)) out.streamResolution = patch.streamResolution;
-    if (typeof patch.streamQualityUnlock === "boolean") out.streamQualityUnlock = patch.streamQualityUnlock;
     if (typeof patch.clientIdentity === "string" && Object.prototype.hasOwnProperty.call(IDENTITY_PROFILES, patch.clientIdentity)) {
         out.clientIdentity = patch.clientIdentity;
     }
@@ -211,28 +209,10 @@ const DANGEROUS_EXTENSIONS = [
     ".wsf", ".iso", ".dmg", ".run", ".deb", ".rpm"
 ];
 
-const BLOCKED_UPLOAD_SEGMENTS = [
-    "/.ssh/",
-    "/.gnupg/",
-    "/.aws/",
-    "/.kube/",
-    "/.config/deadcord/",
-    "/.config/discord/",
-    "/.config/google-chrome/",
-    "/.config/chromium/",
-    "/.mozilla/",
-    "/etc/shadow",
-    "/etc/gshadow",
-    "/etc/passwd",
-    "/proc/",
-    "/sys/",
-    "/dev/"
-];
-
-const BLOCKED_UPLOAD_FILENAMES = new Set([
-    "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "authorized_keys",
-    "known_hosts", ".env", ".netrc", ".npmrc", ".pypirc", "credentials",
-    "config.json", "cookies", "login data", "key4.db", "logins.json"
+const ALLOWED_UPLOAD_EXTENSIONS = new Set([
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico",
+    ".mp4", ".webm", ".mov", ".mp3", ".ogg", ".wav",
+    ".pdf", ".txt", ".json", ".zip", ".tar", ".gz", ".md"
 ]);
 
 const SUSPICIOUS_PHISHING_PATTERNS = [
@@ -289,16 +269,32 @@ function openExternalSafely(rawUrl) {
 
 function isPathBlockedForUpload(resolvedPath) {
     const norm = resolvedPath.replace(/\\/g, "/").toLowerCase();
-    for (const seg of BLOCKED_UPLOAD_SEGMENTS) {
-        if (norm.includes(seg) || norm.startsWith(seg.replace(/\/$/, ""))) {
-            return true;
-        }
+    const parts = norm.split("/").filter(Boolean);
+
+    // Bloquer tout fichier ou segment de dossier cache (.ssh, .config, .env, etc.)
+    for (const p of parts) {
+        if (p.startsWith(".")) return true;
     }
-    const base = path.basename(norm);
-    if (BLOCKED_UPLOAD_FILENAMES.has(base)) return true;
-    if (base.endsWith(".pem") || base.endsWith(".key") || base.endsWith(".p12") || base.endsWith(".pfx") || base.endsWith(".kdbx")) {
+
+    // Bloquer les arborescences systeme et administratives
+    if (
+        norm.startsWith("/etc") ||
+        norm.startsWith("/proc") ||
+        norm.startsWith("/sys") ||
+        norm.startsWith("/dev") ||
+        norm.startsWith("/root") ||
+        norm.startsWith("/boot") ||
+        norm.includes("/windows/system32")
+    ) {
         return true;
     }
+
+    // Autoriser uniquement les types de fichiers medias / documents declares
+    const ext = path.extname(norm);
+    if (!ALLOWED_UPLOAD_EXTENSIONS.has(ext)) {
+        return true;
+    }
+
     return false;
 }
 
@@ -403,7 +399,7 @@ function startTorDaemon() {
     }
 
     const torArgs = [
-        "--SocksPort", `127.0.0.1:${activeTorPort} IsolateDestAddr IsolateDestPort`,
+        "--SocksPort", `127.0.0.1:${activeTorPort} KeepAliveIsolateSOCKSAuth`,
         "--DataDirectory", torDataDir,
         "--PidFile", path.join(torDataDir, "tor.pid")
     ];
@@ -888,8 +884,7 @@ ipcMain.on("deadcord:get-boot-config", (event) => {
         clientIdentity: userConfig.clientIdentity,
         exifCleanerEnabled: userConfig.exifCleanerEnabled !== false,
         streamFps: userConfig.streamFps || 60,
-        streamResolution: userConfig.streamResolution || "1080",
-        streamQualityUnlock: userConfig.streamQualityUnlock !== false
+        streamResolution: userConfig.streamResolution || "1080"
     };
 });
 
@@ -1170,7 +1165,7 @@ ipcMain.on("deadcord:reload", (event) => {
 });
 
 ipcMain.on("deadcord:get-version", (event) => {
-    event.returnValue = "1.2.0";
+    event.returnValue = "1.3.0";
 });
 
 ipcMain.on("deadcord:minimize", () => mainWindow?.minimize());

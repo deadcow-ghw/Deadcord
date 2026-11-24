@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+set -e
+
 SOURCE="${BASH_SOURCE[0]}"
 while [ -L "$SOURCE" ]; do
     DIR="$(cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd)"
@@ -6,6 +8,16 @@ while [ -L "$SOURCE" ]; do
     [[ ${SOURCE:0:1} != "/" ]] && SOURCE="$DIR/$SOURCE"
 done
 DIR="$(cd -P "$(dirname "$SOURCE")/.." >/dev/null 2>&1 && pwd)"
+
+ELECTRON_BIN=""
+if command -v electron43 >/dev/null 2>&1; then
+    ELECTRON_BIN="electron43"
+elif command -v electron >/dev/null 2>&1; then
+    ELECTRON_BIN="electron"
+else
+    echo "Erreur: Electron n'est pas installe sur votre systeme (electron43 ou electron requis)." >&2
+    exit 1
+fi
 
 EXEC_FLAGS=(
     --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer,AcceleratedVideoDecoder,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecoder,VaapiVideoDecodeLinuxGL
@@ -18,4 +30,4 @@ EXEC_FLAGS=(
     --disable-component-update
 )
 
-exec electron43 "${EXEC_FLAGS[@]}" "$DIR" "$@"
+exec "$ELECTRON_BIN" "${EXEC_FLAGS[@]}" "$DIR" "$@"

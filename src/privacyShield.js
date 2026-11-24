@@ -156,10 +156,16 @@ class PrivacyShield {
 
             const isThirdPartyTracker = TRACKING_DOMAINS.some(d => lowerUrl.includes(d));
 
-            if (isDiscordTelemetry || isThirdPartyTracker) {
+            if (isDiscordTelemetry) {
                 this.blockedRequestsCount++;
-                if (lowerUrl.includes("/science")) this.stats.scienceBlocked++;
-                else if (lowerUrl.includes("sentry")) this.stats.sentryBlocked++;
+                this.stats.scienceBlocked++;
+                // Rediriger vers un JSON vide pour simuler un succes 200 sans declencher ERR_BLOCKED_BY_CLIENT
+                return callback({ redirectURL: "data:application/json,{}" });
+            }
+
+            if (isThirdPartyTracker) {
+                this.blockedRequestsCount++;
+                if (lowerUrl.includes("sentry")) this.stats.sentryBlocked++;
                 else this.stats.trackingBlocked++;
                 return callback({ cancel: true });
             }

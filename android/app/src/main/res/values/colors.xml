@@ -1,0 +1,11 @@
+<resources>
+    <color name="bg_dark">#18191C</color>
+    <color name="bg_darker">#111214</color>
+    <color name="card_dark">#2B2D31</color>
+    <color name="brand_purple">#5865F2</color>
+    <color name="status_green">#3BA55D</color>
+    <color name="status_red">#ED4245</color>
+    <color name="status_yellow">#FAA81A</color>
+    <color name="text_white">#F2F3F5</color>
+    <color name="text_muted">#949BA4</color>
+</resources>

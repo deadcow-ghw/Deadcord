@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Deadcord</string>
+    <string name="tor_active">TOR ACTIF</string>
+    <string name="tor_disconnected">TOR DECONNECTE</string>
+    <string name="direct_mode">MODE DIRECT</string>
+    <string name="tor_warning">Tor non détecté sur 127.0.0.1:9050. Veuillez lancer Orbot ou désactiver le routage Tor.</string>
+</resources>

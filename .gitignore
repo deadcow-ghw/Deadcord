@@ -3,5 +3,13 @@ node_modules/
 .DS_Store
 vencordData/
 dist/
-*.apk
 bin/tor
+
+# Android build outputs & caches
+.gradle/
+build/
+android/.gradle/
+android/app/build/
+android/local.properties
+android/.idea/
+*.apk

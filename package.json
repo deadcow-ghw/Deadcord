@@ -1,6 +1,6 @@
 {
   "name": "deadcord",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Deadcord - Privacy-hardened Discord client with mandatory Tor onion routing, fail-closed killswitch, multi-account isolation and Vencord privacy extensions",
   "main": "src/main.js",
   "keywords": [
@@ -33,7 +33,8 @@
   "homepage": "https://github.com/deadcow-ghw/Deadcord#readme",
   "scripts": {
     "start": "electron43 . --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland",
-    "package:linux": "tar -czf dist/Deadcord-Linux-x64.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' ."
+    "package:linux": "mkdir -p dist && tar -czf dist/Deadcord-Linux-x64.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='android' --transform 's,^,Deadcord/,' .",
+    "package:windows": "mkdir -p dist && zip -rq dist/Deadcord-Windows-x64.zip . -x '.git*' 'node_modules*' 'dist*' 'android*'"
   },
   "author": "Deadcow Security Lab",
   "license": "GPL-3.0"
