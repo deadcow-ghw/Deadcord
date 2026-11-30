@@ -27,6 +27,12 @@ const configuredDownloadSessions = new WeakSet();
 
 const configPath = path.join(app.getPath("userData"), "config.json");
 
+const CURRENT_VERSION = "1.4.0";
+const GITHUB_REPO = "deadcow-ghw/Deadcord";
+const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}`;
+const VENCORD_REPO = "Vendicated/Vencord";
+const VENCORD_API = `https://api.github.com/repos/${VENCORD_REPO}`;
+
 const DEFAULT_CONFIG = {
     torEnabled: true,
     bridgeMode: "none",
@@ -1233,7 +1239,76 @@ ipcMain.on("deadcord:reload", (event) => {
 });
 
 ipcMain.on("deadcord:get-version", (event) => {
-    event.returnValue = "1.4.0";
+    event.returnValue = CURRENT_VERSION;
+});
+
+ipcMain.handle("deadcord:check-for-updates", async (event) => {
+    if (!isAllowedIpcSender(event)) return null;
+    try {
+        const res = await fetch(`${GITHUB_API}/releases/latest`, {
+            headers: { Accept: "application/vnd.github+json", "User-Agent": "Deadcord" }
+        });
+        if (!res.ok) return { available: false, error: "Impossible de contacter GitHub" };
+        const data = await res.json();
+        const latest = data.tag_name || data.name || "";
+        const available = latest && latest.replace(/^v/, "") !== CURRENT_VERSION;
+        return {
+            available,
+            current: CURRENT_VERSION,
+            latest: latest.replace(/^v/, ""),
+            url: data.html_url || `https://github.com/${GITHUB_REPO}/releases/latest`,
+            notes: data.body || ""
+        };
+    } catch (_) {
+        return { available: false, error: "Erreur lors de la vérification" };
+    }
+});
+
+ipcMain.handle("deadcord:download-update", async (event, url) => {
+    if (!isAllowedIpcSender(event)) return null;
+    if (!url || typeof url !== "string") return null;
+    try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const buffer = Buffer.from(await res.arrayBuffer());
+        return { ok: true, size: buffer.length };
+    } catch (_) {
+        return null;
+    }
+});
+
+ipcMain.handle("deadcord:update-vencord", async (event) => {
+    if (!isAllowedIpcSender(event)) return { ok: false, error: "Non autorisé" };
+    try {
+        const res = await fetch(`${VENCORD_API}/releases/latest`, {
+            headers: { Accept: "application/vnd.github+json", "User-Agent": "Deadcord" }
+        });
+        if (!res.ok) return { ok: false, error: "Impossible de contacter le dépôt Vencord" };
+        const data = await res.json();
+        const assets = data.assets || [];
+        const desktopAsset = assets.find(a => a.name && a.name.includes("desktop")) || assets[0];
+        if (!desktopAsset || !desktopAsset.browser_download_url) {
+            return { ok: false, error: "Aucun asset desktop trouvé pour Vencord" };
+        }
+        const fileRes = await fetch(desktopAsset.browser_download_url);
+        if (!fileRes.ok) return { ok: false, error: "Échec du téléchargement de Vencord" };
+        const buffer = Buffer.from(await fileRes.arrayBuffer());
+        const vencordDir = path.join(__dirname, "..", "vencord");
+        if (!fs.existsSync(vencordDir)) {
+            fs.mkdirSync(vencordDir, { recursive: true });
+        }
+        // Enregistre l'archive brute pour inspection manuelle / extraction future
+        const archivePath = path.join(vencordDir, `vencord-update-${Date.now()}.zip`);
+        fs.writeFileSync(archivePath, buffer);
+        return {
+            ok: true,
+            version: data.tag_name || data.name || "inconnue",
+            archive: archivePath,
+            note: "L'archive Vencord a été téléchargée dans vencord/. Remplacez manuellement les fichiers vencordDesktop*.js/.css puis relancez Deadcord."
+        };
+    } catch (_) {
+        return { ok: false, error: "Erreur lors de la mise à jour Vencord" };
+    }
 });
 
 ipcMain.on("deadcord:minimize", (event) => {

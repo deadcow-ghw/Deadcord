@@ -1,6 +1,8 @@
 (function () {
     "use strict";
 
+    const CURRENT_VERSION = "1.4.0";
+
     const activeActivities = new Map();
     const appMetaCache = new Map();
     let gameBridgeInitialized = false;
@@ -214,6 +216,10 @@
             const [newGameExe, setNewGameExe] = React.useState("");
             const [newGameName, setNewGameName] = React.useState("");
             const [identityChanged, setIdentityChanged] = React.useState(false);
+            const [updateStatus, setUpdateStatus] = React.useState(null);
+            const [updateChecking, setUpdateChecking] = React.useState(false);
+            const [vencordStatus, setVencordStatus] = React.useState(null);
+            const [vencordUpdating, setVencordUpdating] = React.useState(false);
             const refreshLiveStatus = React.useCallback(() => {
                 if (window.DeadcordNative?.getPrivacyStats) {
                     window.DeadcordNative.getPrivacyStats().then(s => s && setPrivacyStats(s)).catch(() => {});
@@ -252,6 +258,55 @@
                         setPresetActive(enable);
                         showNotice(enable ? "Pack extensions Vencord active avec succes." : "Pack extensions Vencord desactive.");
                     });
+                }
+            };
+
+            const checkUpdates = async () => {
+                setUpdateChecking(true);
+                setUpdateStatus(null);
+                try {
+                    const result = await window.DeadcordNative?.checkForUpdates?.();
+                    if (result && result.available) {
+                        setUpdateStatus({
+                            available: true,
+                            current: result.current,
+                            latest: result.latest,
+                            url: result.url,
+                            notes: result.notes
+                        });
+                        showNotice(`Mise à jour disponible : v${result.latest}`);
+                    } else if (result && !result.available) {
+                        setUpdateStatus({ available: false, current: result.current, latest: result.latest });
+                        showNotice("Aucune mise à jour disponible. Vous utilisez la dernière version.");
+                    } else {
+                        setUpdateStatus({ available: false, error: result?.error || "Erreur inconnue" });
+                        showNotice("Impossible de vérifier les mises à jour.");
+                    }
+                } catch (_) {
+                    setUpdateStatus({ available: false, error: "Erreur lors de la vérification" });
+                    showNotice("Impossible de vérifier les mises à jour.");
+                } finally {
+                    setUpdateChecking(false);
+                }
+            };
+
+            const doUpdateVencord = async () => {
+                setVencordUpdating(true);
+                setVencordStatus(null);
+                try {
+                    const result = await window.DeadcordNative?.updateVencord?.();
+                    if (result && result.ok) {
+                        setVencordStatus({ ok: true, version: result.version, note: result.note });
+                        showNotice(`Vencord mis à jour (v${result.version}). Relancez Deadcord pour appliquer.`);
+                    } else {
+                        setVencordStatus({ ok: false, error: result?.error || "Échec de la mise à jour Vencord" });
+                        showNotice("Échec de la mise à jour Vencord.");
+                    }
+                } catch (_) {
+                    setVencordStatus({ ok: false, error: "Erreur lors de la mise à jour Vencord" });
+                    showNotice("Échec de la mise à jour Vencord.");
+                } finally {
+                    setVencordUpdating(false);
                 }
             };
             const updateConfig = (patch) => {
@@ -735,6 +790,49 @@
                             onClick: () => togglePreset(false),
                             style: { ...buttonStyle("secondary"), margin: 0 }
                         }, "Mode Minimal (Desactiver)")
+                    )
+                ),
+                React.createElement("div", { style: cardStyle },
+                    React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
+                        React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Mise à jour Deadcord & Vencord"),
+                        React.createElement("span", { style: badgeStyle(true) }, `v${CURRENT_VERSION}`)
+                    ),
+                    React.createElement("div", { style: descStyle },
+                        "Vérifiez la disponibilité d'une nouvelle version de Deadcord sur GitHub et mettez à jour les extensions Vencord."
+                    ),
+                    React.createElement("div", { style: { display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px" } },
+                        React.createElement("button", {
+                            onClick: checkUpdates,
+                            disabled: updateChecking,
+                            style: { ...buttonStyle("primary"), margin: 0 }
+                        }, updateChecking ? "Vérification..." : "Vérifier les mises à jour"),
+                        updateStatus && updateStatus.available && React.createElement("a", {
+                            href: updateStatus.url,
+                            target: "_blank",
+                            rel: "noopener noreferrer",
+                            style: { ...buttonStyle("secondary"), margin: 0, textDecoration: "none" }
+                        }, `Télécharger v${updateStatus.latest}`)
+                    ),
+                    updateStatus && React.createElement("div", { style: { marginTop: "8px", fontSize: "13px", color: "var(--text-muted, #949ba4)" } },
+                        updateStatus.available
+                            ? `Nouvelle version disponible : v${updateStatus.latest} (actuelle : v${updateStatus.current})`
+                            : updateStatus.error
+                                ? `Erreur : ${updateStatus.error}`
+                                : `À jour (v${updateStatus.current || CURRENT_VERSION})`
+                    ),
+                    React.createElement("div", { style: { marginTop: "12px", display: "flex", gap: "8px", flexWrap: "wrap" } },
+                        React.createElement("button", {
+                            onClick: doUpdateVencord,
+                            disabled: vencordUpdating,
+                            style: { ...buttonStyle("secondary"), margin: 0 }
+                        }, vencordUpdating ? "Mise à jour Vencord..." : "Mettre à jour Vencord")
+                    ),
+                    vencordStatus && React.createElement("div", { style: { marginTop: "8px", fontSize: "13px", color: vencordStatus.ok ? "var(--status-positive, #23a55a)" : "var(--text-muted, #949ba4)" } },
+                        vencordStatus.ok
+                            ? `Vencord : v${vencordStatus.version || "inconnue"} téléchargé. ${vencordStatus.note || ""}`
+                            : vencordStatus.error
+                                ? `Erreur Vencord : ${vencordStatus.error}`
+                                : ""
                     )
                 ),
                 React.createElement("div", { style: cardStyle },
