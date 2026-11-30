@@ -35,8 +35,7 @@
     "start": "electron . --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland",
     "package:linux": "mkdir -p dist && tar -czf dist/Deadcord-Linux-x64.tar.gz --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='android' --transform 's,^,Deadcord/,' .",
     "package:windows": "mkdir -p dist && zip -rq dist/Deadcord-Windows-x64.zip . -x '.git*' 'node_modules*' 'dist*' 'android*'",
-    "package:android": "cd android && export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} && bash ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../dist/Deadcord-Android.apk",
-    "postinstall": "electron-builder install-app-deps"
+    "package:android": "cd android && export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} && bash ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../dist/Deadcord-Android.apk"
   },
   "author": "Deadcow Security Lab",
   "license": "GPL-3.0"
