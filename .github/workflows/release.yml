@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build-linux:
+    name: Build Linux (.tar.gz)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,30 +23,38 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Package Linux (.tar.gz)
+      - name: Package Linux archive
         run: npm run package:linux
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Deadcord-Linux-x64.tar.gz
+          name: deadcord-linux
           path: dist/Deadcord-Linux-x64.tar.gz
           retention-days: 30
 
   build-windows:
+    name: Build Windows (.zip)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Package Windows (.zip portable)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Package Windows archive
         run: npm run package:windows
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Deadcord-Windows-x64.zip
+          name: deadcord-windows
           path: dist/Deadcord-Windows-x64.zip
           retention-days: 30
 
   build-android:
+    name: Build Android (.apk)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +69,7 @@ jobs:
         run: |
           mkdir -p /home/runner/android-sdk
           cd /home/runner/android-sdk
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
           unzip -q cmdline-tools.zip
           mkdir -p cmdline-tools/latest
           mv cmdline-tools/* cmdline-tools/latest/ 2>/dev/null || true
@@ -86,11 +95,12 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Deadcord-Android.apk
+          name: deadcord-android
           path: dist/Deadcord-Android.apk
           retention-days: 30
 
   release:
+    name: Publish GitHub Release
     needs: [ build-linux, build-windows, build-android ]
     runs-on: ubuntu-latest
     if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/')
@@ -99,17 +109,17 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: Deadcord-Linux-x64.tar.gz
+          name: deadcord-linux
           path: dist/
 
       - uses: actions/download-artifact@v4
         with:
-          name: Deadcord-Windows-x64.zip
+          name: deadcord-windows
           path: dist/
 
       - uses: actions/download-artifact@v4
         with:
-          name: Deadcord-Android.apk
+          name: deadcord-android
           path: dist/
 
       - name: List dist/
