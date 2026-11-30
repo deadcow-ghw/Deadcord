@@ -28,16 +28,13 @@ function buildMainWorldShieldScript(cfg) {
     });
     const exifEnabled = cfg.exifCleanerEnabled !== false ? "true" : "false";
     const torEnabled = cfg.torEnabled ? "true" : "false";
-
     return `
 (function() {
     window.__deadcordStreamConfig = ${streamCfgJson};
     window.__deadcordExifEnabled = ${exifEnabled};
     window.__deadcordTorEnabled = ${torEnabled};
-
     if (window.__deadcordMainShieldInstalled) return;
     window.__deadcordMainShieldInstalled = true;
-
     try {
         if (typeof navigator.sendBeacon === "function") {
             const origBeacon = navigator.sendBeacon.bind(navigator);
@@ -55,7 +52,6 @@ function buildMainWorldShieldScript(cfg) {
                 return origBeacon(url, data);
             };
         }
-
         if (typeof window.RTCPeerConnection === "function") {
             const OrigRTC = window.RTCPeerConnection;
             window.RTCPeerConnection = function(config, constraints) {
@@ -67,7 +63,6 @@ function buildMainWorldShieldScript(cfg) {
             window.RTCPeerConnection.prototype = OrigRTC.prototype;
         }
     } catch (_) {}
-
     try {
         if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
             const origGetDisplayMedia = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
@@ -79,9 +74,7 @@ function buildMainWorldShieldScript(cfg) {
                 }
                 const targetFps = Number(sc.streamFps) || 60;
                 const targetRes = sc.streamResolution || "1080";
-
                 constraints.video.frameRate = { ideal: targetFps, max: targetFps };
-
                 if (targetRes === "720") {
                     constraints.video.width = { ideal: 1280, max: 1280 };
                     constraints.video.height = { ideal: 720, max: 720 };
@@ -95,7 +88,6 @@ function buildMainWorldShieldScript(cfg) {
                     delete constraints.video.width;
                     delete constraints.video.height;
                 }
-
                 if (constraints.video.mandatory) {
                     constraints.video.mandatory.maxFrameRate = targetFps;
                     if (targetRes === "720") {
@@ -112,9 +104,7 @@ function buildMainWorldShieldScript(cfg) {
                         delete constraints.video.mandatory.maxHeight;
                     }
                 }
-
                 const stream = await origGetDisplayMedia(constraints);
-
                 if (stream && stream.getVideoTracks) {
                     const targetFps = Number(sc.streamFps) || 60;
                     stream.getVideoTracks().forEach(track => {
@@ -128,7 +118,6 @@ function buildMainWorldShieldScript(cfg) {
                         }
                     });
                 }
-
                 return stream;
             };
         }
@@ -157,8 +146,6 @@ ipcRenderer.invoke("deadcord:get-e2ee-key").then(key => {
 
 ipcRenderer.invoke("deadcord:get-config").then(cfg => {
     if (cfg && cfg.hasE2EEKey && !e2eeSecretPassphrase) {
-        // La cle n'est pas retournee par get-config (securite). Elle a deja ete
-        // restauree ci-dessus via get-e2ee-key (IPC preload uniquement).
     }
 }).catch(() => {});
 
@@ -186,7 +173,6 @@ async function deriveE2EEKey(passphrase, saltBytes, iterations) {
     if (derivedKeyCache.has(cacheKey)) {
         return derivedKeyCache.get(cacheKey);
     }
-
     const enc = new TextEncoder();
     const keyMaterial = await crypto.subtle.importKey(
         "raw",
@@ -207,7 +193,6 @@ async function deriveE2EEKey(passphrase, saltBytes, iterations) {
         false,
         ["encrypt", "decrypt"]
     );
-
     if (derivedKeyCache.size > 128) {
         derivedKeyCache.clear();
     }
@@ -258,7 +243,6 @@ async function decryptE2EEMessage(cipherText, passphrase) {
                 return new TextDecoder().decode(fallbackDecrypted);
             }
         }
-
         const v1Match = cipherText.match(/\[DEAD-E2EE:([A-Za-z0-9+/=]+)\]/);
         if (v1Match) {
             const raw = base64ToBytes(v1Match[1]);
@@ -270,7 +254,6 @@ async function decryptE2EEMessage(cipherText, passphrase) {
             const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
             return new TextDecoder().decode(decrypted);
         }
-
         return null;
     } catch (_) {
         return null;
@@ -297,11 +280,9 @@ function processMessageNode(node) {
     if (!node || node.nodeType !== 1) return;
     const content = node.textContent;
     if (!content || (!content.includes("[DEAD-E2EE:") && !content.includes("[DEAD-E2EE2:"))) return;
-
     const targets = node.querySelectorAll
         ? node.querySelectorAll("div[id^='message-content-'], span[class*='messageContent']")
         : [];
-
     for (let i = 0; i < targets.length; i++) {
         const el = targets[i];
         if (el.dataset.deadcordProcessed) continue;
@@ -358,7 +339,6 @@ function hookE2EESend() {
 function hookUniversalFileUpload() {
     function dispatchUploadedFiles(files, targetElement) {
         if (!files || files.length === 0) return;
-
         try {
             const uploadEvt = new CustomEvent("deadcord:upload-files", {
                 detail: { files },
@@ -369,7 +349,6 @@ function hookUniversalFileUpload() {
                 return;
             }
         } catch (_) {}
-
         let dt;
         try {
             dt = new DataTransfer();
@@ -377,9 +356,7 @@ function hookUniversalFileUpload() {
                 dt.items.add(f);
             }
         } catch (_) {}
-
         if (!dt) return;
-
         const target =
             targetElement ||
             document.activeElement ||
@@ -395,7 +372,6 @@ function hookUniversalFileUpload() {
             target.dispatchEvent(pasteEvt);
         } catch (_) {}
     }
-
     window.addEventListener("dragenter", (e) => {
         if (e.dataTransfer) {
             const types = Array.from(e.dataTransfer.types || []);
@@ -405,7 +381,6 @@ function hookUniversalFileUpload() {
             }
         }
     }, true);
-
     window.addEventListener("dragover", (e) => {
         if (e.dataTransfer) {
             const types = Array.from(e.dataTransfer.types || []);
@@ -415,24 +390,18 @@ function hookUniversalFileUpload() {
             }
         }
     }, true);
-
     window.addEventListener("drop", async (e) => {
         if (e.__deadcordSynthetic) return;
         const dt = e.dataTransfer;
         if (!dt) return;
-
         if (dt.files && dt.files.length > 0) return;
-
         const uriList = dt.getData("text/uri-list") || dt.getData("text/plain") || "";
         const lines = uriList.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean);
         const fileUris = lines.filter(s => s.startsWith("file://"));
-
         if (fileUris.length === 0) return;
-
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-
         const filesToUpload = [];
         for (const uri of fileUris) {
             try {
@@ -442,16 +411,13 @@ function hookUniversalFileUpload() {
                 }
             } catch (_) {}
         }
-
         if (filesToUpload.length > 0) {
             dispatchUploadedFiles(filesToUpload, e.target);
         }
     }, true);
-
     window.addEventListener("paste", async (e) => {
         if (e.__deadcordSynthetic) return;
         const cb = e.clipboardData;
-
         if (cb) {
             if (cb.files && cb.files.length > 0) return;
             if (cb.items) {
@@ -463,7 +429,6 @@ function hookUniversalFileUpload() {
                 }
             }
         }
-
         let uriList = "";
         let plainText = "";
         if (cb) {
@@ -473,15 +438,12 @@ function hookUniversalFileUpload() {
                 uriList = plainText;
             }
         }
-
         const lines = uriList ? uriList.split(/[\r\n]+/).map(s => s.trim()).filter(Boolean) : [];
         const fileUris = lines.filter(s => s.startsWith("file://"));
-
         if (fileUris.length > 0) {
             e.preventDefault();
             e.stopPropagation();
             e.stopImmediatePropagation();
-
             const filesToUpload = [];
             for (const uri of fileUris) {
                 try {
@@ -491,13 +453,11 @@ function hookUniversalFileUpload() {
                     }
                 } catch (_) {}
             }
-
             if (filesToUpload.length > 0) {
                 dispatchUploadedFiles(filesToUpload, e.target);
             }
             return;
         }
-
         if (!plainText || plainText.trim().length === 0) {
             try {
                 const imgRes = await ipcRenderer.invoke("deadcord:get-clipboard-image");
@@ -517,7 +477,6 @@ hookUniversalFileUpload();
 
 document.addEventListener("DOMContentLoaded", () => {
     hookE2EESend();
-
     const observer = new MutationObserver((mutations) => {
         for (let i = 0; i < mutations.length; i++) {
             const mut = mutations[i];
@@ -534,7 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const vesktopNative = {
     app: {
         relaunch: () => ipcRenderer.invoke("deadcord:relaunch"),
-        getVersion: () => "1.3.0",
+        getVersion: () => "1.4.0",
         setBadgeCount: () => {},
         supportsWindowsTransparency: () => false,
         getEnableHardwareAcceleration: () => true,
@@ -653,7 +612,6 @@ contextBridge.exposeInMainWorld("DeadcordNative", {
         derivedKeyCache.clear();
         return ipcRenderer.invoke("deadcord:save-config", { e2eeKey: e2eeSecretPassphrase });
     },
-    // Chiffrement/dechiffrement E2EE lies a la cle memorisee dans le preload (jamais exposee au main world).
     encryptE2EEMessage: async (text) => {
         if (!e2eeSecretPassphrase || typeof text !== "string") return text;
         return encryptE2EEMessage(text, e2eeSecretPassphrase);
@@ -662,8 +620,6 @@ contextBridge.exposeInMainWorld("DeadcordNative", {
         if (!e2eeSecretPassphrase || !cipherText) return null;
         return decryptE2EEMessage(cipherText, e2eeSecretPassphrase);
     },
-    // getE2EEKey est intentionnellement non exposé au main world : la clé E2EE
-    // ne doit jamais être lisible par les scripts de la page Discord (risque XSS / vol de cle).
     renewTorCircuit: () => ipcRenderer.invoke("deadcord:renew-tor-circuit"),
     clearClipboard: () => ipcRenderer.invoke("deadcord:clear-clipboard"),
     applyVencordPreset: (enabled) => ipcRenderer.invoke("deadcord:apply-vencord-preset", enabled),
@@ -699,21 +655,18 @@ try {
         Function("require", "process", fs.readFileSync(vencordPreloadPath, "utf-8"))(require, process);
     }
 } catch (_) {}
-
 try {
     const vencordCssPath = path.join(__dirname, "..", "vencord", "vencordDesktopRenderer.css");
     if (fs.existsSync(vencordCssPath)) {
         webFrame.insertCSS(fs.readFileSync(vencordCssPath, "utf-8"));
     }
 } catch (_) {}
-
 try {
     const vencordRendererPath = path.join(__dirname, "..", "vencord", "vencordDesktopRenderer.js");
     if (fs.existsSync(vencordRendererPath)) {
         webFrame.executeJavaScript(fs.readFileSync(vencordRendererPath, "utf-8"));
     }
 } catch (_) {}
-
 try {
     const deadcordRendererPath = path.join(__dirname, "deadcordRenderer.js");
     if (fs.existsSync(deadcordRendererPath)) {

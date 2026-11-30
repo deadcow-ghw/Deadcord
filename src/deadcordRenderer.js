@@ -9,7 +9,6 @@
         if (!imageKey || typeof imageKey !== "string") return imageKey;
         if (imageKey.startsWith("mp:") || imageKey.startsWith("spotify:")) return imageKey;
         if (/^\d+$/.test(imageKey)) return imageKey;
-
         try {
             const wp = window.Vencord && window.Vencord.Webpack;
             if (!wp) return imageKey;
@@ -51,9 +50,7 @@
         const wp = window.Vencord && window.Vencord.Webpack;
         const FluxDispatcher = wp && (wp.Common?.FluxDispatcher || wp.findByProps("dispatch", "subscribe"));
         if (!FluxDispatcher || typeof FluxDispatcher.dispatch !== "function") return;
-
         let activity = payload.activity ? JSON.parse(JSON.stringify(payload.activity)) : null;
-
         if (activity) {
             if (activity.assets && activity.application_id) {
                 if (activity.assets.large_image) {
@@ -74,7 +71,6 @@
         } else {
             activeActivities.delete(payload.socketId);
         }
-
         try {
             FluxDispatcher.dispatch({
                 type: "LOCAL_ACTIVITY_UPDATE",
@@ -109,11 +105,9 @@
             if (!window.DeadcordNative || !window.DeadcordNative.needsDetectableRefresh) return;
             const needs = await window.DeadcordNative.needsDetectableRefresh();
             if (!needs) return;
-
             const wp = window.Vencord && window.Vencord.Webpack;
             const RestAPI = wp && (wp.Common?.RestAPI || wp.findByProps("get", "post", "patch"));
             let games = null;
-
             if (RestAPI && typeof RestAPI.get === "function") {
                 const res = await RestAPI.get({ url: "/applications/detectable" });
                 if (Array.isArray(res?.body)) games = res.body;
@@ -124,7 +118,6 @@
                     if (Array.isArray(data)) games = data;
                 }
             }
-
             if (games && games.length > 0) {
                 await window.DeadcordNative.updateDetectableGames(games);
             }
@@ -140,11 +133,9 @@
             return;
         }
         gameBridgeInitialized = true;
-
         window.DeadcordNative.onActivityUpdate((payload) => {
             dispatchActivityToDiscord(payload);
         });
-
         const onConnectionOpen = () => {
             syncLoggedInUser();
             setTimeout(() => {
@@ -164,11 +155,9 @@
             }, 1500);
             setTimeout(maybeRefreshDetectableGames, 4000);
         };
-
         try {
             FluxDispatcher.subscribe("CONNECTION_OPEN", onConnectionOpen);
         } catch (_) {}
-
         syncLoggedInUser();
         setTimeout(() => {
             syncLoggedInUser();
@@ -184,11 +173,9 @@
             setTimeout(initDeadcordSettings, 50);
             return;
         }
-
         const Settings = window.Vencord.Plugins.plugins.Settings;
         if (!Settings.customEntries) Settings.customEntries = [];
         if (Settings.customEntries.some(e => e.key === "deadcord")) return;
-
         function DeadcordIcon(props) {
             const React = window.Vencord.Webpack.Common.React;
             return React.createElement("svg", {
@@ -201,7 +188,6 @@
                 d: "M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 2.18l7 3.12v4.7c0 4.67-3.13 9.03-7 10.15-3.87-1.12-7-5.48-7-10.15V6.3l7-3.12zM12 7c-1.66 0-3 1.34-3 3v2H8v6h8v-6h-1v-2c0-1.66-1.34-3-3-3zm1 5h-2v-2c0-.55.45-1 1-1s1 .45 1 1v2z"
             }));
         }
-
         function DeadcordSettingsTab() {
             const React = window.Vencord.Webpack.Common.React;
             const [cfg, setCfg] = React.useState({
@@ -228,7 +214,6 @@
             const [newGameExe, setNewGameExe] = React.useState("");
             const [newGameName, setNewGameName] = React.useState("");
             const [identityChanged, setIdentityChanged] = React.useState(false);
-
             const refreshLiveStatus = React.useCallback(() => {
                 if (window.DeadcordNative?.getPrivacyStats) {
                     window.DeadcordNative.getPrivacyStats().then(s => s && setPrivacyStats(s)).catch(() => {});
@@ -237,7 +222,6 @@
                     window.DeadcordNative.getGameStatus().then(g => g && setGameStatus(g)).catch(() => {});
                 }
             }, []);
-
             React.useEffect(() => {
                 if (window.DeadcordNative?.getConfig) {
                     window.DeadcordNative.getConfig().then(data => {
@@ -258,12 +242,10 @@
                 const timer = setInterval(refreshLiveStatus, 3000);
                 return () => clearInterval(timer);
             }, [refreshLiveStatus]);
-
             const showNotice = (msg) => {
                 setStatusMsg(msg);
                 setTimeout(() => setStatusMsg(""), 3500);
             };
-
             const togglePreset = (enable) => {
                 if (window.DeadcordNative?.applyVencordPreset) {
                     window.DeadcordNative.applyVencordPreset(enable).then(() => {
@@ -272,7 +254,6 @@
                     });
                 }
             };
-
             const updateConfig = (patch) => {
                 const next = { ...cfg, ...patch };
                 setCfg(next);
@@ -289,7 +270,6 @@
                     showNotice("Modifications enregistrees avec succes.");
                 }
             };
-
             const addCustomGame = () => {
                 const exe = newGameExe.trim();
                 const name = newGameName.trim();
@@ -299,12 +279,10 @@
                 setNewGameName("");
                 updateConfig({ customGames: list });
             };
-
             const removeCustomGame = (idx) => {
                 const list = (cfg.customGames || []).filter((_, i) => i !== idx);
                 updateConfig({ customGames: list });
             };
-
             const cardStyle = {
                 background: "var(--background-secondary, #2b2d31)",
                 borderRadius: "8px",
@@ -312,7 +290,6 @@
                 marginBottom: "16px",
                 border: "1px solid rgba(255, 255, 255, 0.06)"
             };
-
             const headerStyle = {
                 color: "var(--header-primary, #f2f3f5)",
                 fontSize: "16px",
@@ -322,14 +299,12 @@
                 alignItems: "center",
                 gap: "8px"
             };
-
             const descStyle = {
                 color: "var(--text-muted, #949ba4)",
                 fontSize: "13px",
                 lineHeight: "1.45",
                 marginBottom: "12px"
             };
-
             const inputStyle = {
                 width: "100%",
                 boxSizing: "border-box",
@@ -341,7 +316,6 @@
                 fontSize: "13px",
                 outline: "none"
             };
-
             const buttonStyle = (variant) => ({
                 background: variant === "danger"
                     ? "var(--status-danger, #f23f43)"
@@ -358,7 +332,6 @@
                 marginRight: "8px",
                 marginTop: "8px"
             });
-
             const badgeStyle = (ok, warn = false) => ({
                 background: warn
                     ? "rgba(250, 168, 26, 0.15)"
@@ -373,13 +346,11 @@
                 fontWeight: "600",
                 whiteSpace: "nowrap"
             });
-
             const isDesktopSpoof = cfg.clientIdentity !== "web-chrome";
             const activeGameLabel =
                 gameStatus?.activeRpcActivities?.[0]?.name ||
                 gameStatus?.activeProcessGame?.name ||
                 null;
-
             return React.createElement("div", {
                 style: {
                     padding: "20px",
@@ -415,7 +386,6 @@
                         }, `JEU : ${activeGameLabel}`)
                     )
                 ),
-
                 statusMsg && React.createElement("div", {
                     style: {
                         background: "rgba(35, 165, 90, 0.2)",
@@ -427,7 +397,6 @@
                         fontSize: "13px"
                     }
                 }, statusMsg),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
                         React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Identite Client Discord (Visibilite sur les autres clients)"),
@@ -458,7 +427,6 @@
                         }, "Recharger maintenant pour appliquer")
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
                         React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Detection des Jeux & Rich Presence (Discord RPC)"),
@@ -509,7 +477,7 @@
                             `${gameStatus.builtinGamesCount} integres + ${gameStatus.detectableGamesCount} officiels Discord + ${gameStatus.customGamesCount} personnalises`
                         ),
                         React.createElement("div", null,
-                            React.createElement("strong", { style: { color: "var(--text-normal, #dbdee1)" } }, "Clients RPC connectes : "),
+                            React.createElement("strong", { style: { color: "var(--text-normal, #dbdee1)" } }, "Clients RPC connects : "),
                             String(gameStatus.ipcClientsCount || 0),
                             gameStatus.activeProcessGame ? ` | Processus detecte : ${gameStatus.activeProcessGame.name} (${gameStatus.activeProcessGame.executable})` : ""
                         )
@@ -556,7 +524,6 @@
                         ))
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Routage Reseau Tor (Fail-Closed + Isolation Circuits + Anti-Fuite)"),
                     React.createElement("div", { style: descStyle },
@@ -605,7 +572,6 @@
                         }, "Renouveler Circuit Tor")
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Bouclier Securite, Anti-Phishing, EXIF & Confidentialite"),
                     React.createElement("label", {
@@ -668,7 +634,6 @@
                         style: buttonStyle("secondary")
                     }, "Effacer le Presse-Papiers")
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Chiffrement de Bout-en-Bout (E2EE v2) des DMs"),
                     React.createElement("div", { style: descStyle },
@@ -688,7 +653,6 @@
                         }, showE2EE ? "Masquer" : "Afficher")
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Gestion Multi-Comptes & Profils Isoles (Ctrl+1 a Ctrl+4)"),
                     React.createElement("div", { style: descStyle },
@@ -719,7 +683,6 @@
                         style: buttonStyle("danger")
                     }, "Purger Session et Cache (Ctrl+Shift+P)")
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
                         React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Capture d'ecran & Fluidite PipeWire / Wayland"),
@@ -755,7 +718,6 @@
                         )
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" } },
                         React.createElement("div", { style: { ...headerStyle, marginBottom: 0 } }, "Pack Extensions Vencord Recommandees"),
@@ -775,7 +737,6 @@
                         }, "Mode Minimal (Desactiver)")
                     )
                 ),
-
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Arret d'Urgence (Panic Button — Ctrl+Shift+X)"),
                     React.createElement("div", { style: descStyle },
@@ -788,7 +749,6 @@
                 )
             );
         }
-
         Settings.customEntries.push({
             key: "deadcord",
             title: "Deadcord",
@@ -802,13 +762,11 @@
         try {
             const files = e.detail?.files;
             if (!files || files.length === 0) return;
-
             if (window.Vencord && window.Vencord.Webpack) {
                 const UploadHandler = window.Vencord.Webpack.findByProps("promptToUpload");
                 const ChannelStore = window.Vencord.Webpack.Common?.ChannelStore || window.Vencord.Webpack.findByProps("getChannel", "getDMFromUserId");
                 const SelectedChannelStore = window.Vencord.Webpack.Common?.SelectedChannelStore || window.Vencord.Webpack.findByProps("getChannelId");
                 const DraftType = window.Vencord.Webpack.Common?.DraftType || { ChannelMessage: 0 };
-
                 if (UploadHandler && UploadHandler.promptToUpload && SelectedChannelStore && ChannelStore) {
                     const channelId = SelectedChannelStore.getChannelId();
                     if (channelId) {

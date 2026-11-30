@@ -10,18 +10,15 @@ function stripJpegMetadata(buf) {
     if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
-
     const parts = [buf.subarray(0, 2)];
     let offset = 2;
     let removedBytes = 0;
     let stripped = false;
-
     while (offset < buf.length) {
         if (buf[offset] !== 0xff) {
             parts.push(buf.subarray(offset));
             break;
         }
-
         let markerPos = offset;
         while (markerPos < buf.length && buf[markerPos] === 0xff) {
             markerPos++;
@@ -30,40 +27,32 @@ function stripJpegMetadata(buf) {
             parts.push(buf.subarray(offset));
             break;
         }
-
         const marker = buf[markerPos];
-
         if (marker === 0xda || marker === 0xd9) {
             parts.push(buf.subarray(offset));
             break;
         }
-
         if ((marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) {
             parts.push(buf.subarray(offset, markerPos + 1));
             offset = markerPos + 1;
             continue;
         }
-
         if (markerPos + 2 >= buf.length) {
             parts.push(buf.subarray(offset));
             break;
         }
-
         const segLen = buf.readUInt16BE(markerPos + 1);
         const segEnd = markerPos + 1 + segLen;
         if (segLen < 2 || segEnd > buf.length) {
             parts.push(buf.subarray(offset));
             break;
         }
-
         const isAppMeta = marker >= 0xe1 && marker <= 0xef;
         const isComment = marker === 0xfe;
-
         if (isAppMeta || isComment) {
             const isIccProfile = marker === 0xe2 &&
                 segLen >= 16 &&
                 buf.subarray(markerPos + 3, markerPos + 15).toString("ascii") === "ICC_PROFILE\0";
-
             if (isIccProfile) {
                 parts.push(buf.subarray(offset, segEnd));
             } else {
@@ -73,10 +62,8 @@ function stripJpegMetadata(buf) {
         } else {
             parts.push(buf.subarray(offset, segEnd));
         }
-
         offset = segEnd;
     }
-
     if (!stripped) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
@@ -87,19 +74,16 @@ function stripPngMetadata(buf) {
     if (buf.length < 16 || !buf.subarray(0, 8).equals(PNG_SIGNATURE)) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
-
     const parts = [PNG_SIGNATURE];
     let offset = 8;
     let removedBytes = 0;
     let stripped = false;
-
     while (offset + 12 <= buf.length) {
         const chunkLen = buf.readUInt32BE(offset);
         const chunkEnd = offset + 12 + chunkLen;
         if (chunkEnd > buf.length) {
             return { buffer: buf, stripped: false, removedBytes: 0 };
         }
-
         const chunkType = buf.subarray(offset + 4, offset + 8).toString("ascii");
         if (PNG_STRIP_CHUNKS.has(chunkType)) {
             stripped = true;
@@ -107,11 +91,9 @@ function stripPngMetadata(buf) {
         } else {
             parts.push(buf.subarray(offset, chunkEnd));
         }
-
         offset = chunkEnd;
         if (chunkType === "IEND") break;
     }
-
     if (!stripped) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
@@ -126,12 +108,10 @@ function stripWebpMetadata(buf) {
     ) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
-
     const chunks = [];
     let offset = 12;
     let removedBytes = 0;
     let stripped = false;
-
     while (offset + 8 <= buf.length) {
         const fourcc = buf.subarray(offset, offset + 4).toString("ascii");
         const chunkSize = buf.readUInt32LE(offset + 4);
@@ -140,7 +120,6 @@ function stripWebpMetadata(buf) {
         if (chunkEnd > buf.length) {
             return { buffer: buf, stripped: false, removedBytes: 0 };
         }
-
         if (fourcc === "EXIF" || fourcc === "XMP ") {
             stripped = true;
             removedBytes += (chunkEnd - offset);
@@ -151,20 +130,16 @@ function stripWebpMetadata(buf) {
             }
             chunks.push(slice);
         }
-
         offset = chunkEnd;
     }
-
     if (!stripped) {
         return { buffer: buf, stripped: false, removedBytes: 0 };
     }
-
     const body = Buffer.concat(chunks);
     const header = Buffer.alloc(12);
     header.write("RIFF", 0, "ascii");
     header.writeUInt32LE(4 + body.length, 4);
     header.write("WEBP", 8, "ascii");
-
     return { buffer: Buffer.concat([header, body]), stripped: true, removedBytes };
 }
 
@@ -172,7 +147,6 @@ function stripImageMetadata(inputBuffer, hint = "") {
     if (!inputBuffer || !Buffer.isBuffer(inputBuffer) || inputBuffer.length < 12) {
         return { buffer: inputBuffer, stripped: false, format: "unknown", removedBytes: 0 };
     }
-
     try {
         if (inputBuffer[0] === 0xff && inputBuffer[1] === 0xd8) {
             const res = stripJpegMetadata(inputBuffer);
@@ -190,7 +164,6 @@ function stripImageMetadata(inputBuffer, hint = "") {
             return { ...res, format: "webp" };
         }
     } catch (_) {}
-
     return { buffer: inputBuffer, stripped: false, format: String(hint || "unknown"), removedBytes: 0 };
 }
 
@@ -199,10 +172,8 @@ function getMainWorldExifStripperScript() {
 (function() {
     if (window.__deadcordExifStripperInstalled) return;
     window.__deadcordExifStripperInstalled = true;
-
     const PNG_SIG = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     const PNG_STRIP = new Set(["eXIf", "tEXt", "iTXt", "zTXt", "tIME", "pHYs", "oFFs", "sCAL", "pCAL", "dSIG", "sPLT", "hIST"]);
-
     function concatU8(chunks) {
         let total = 0;
         for (let i = 0; i < chunks.length; i++) total += chunks[i].byteLength;
@@ -214,13 +185,11 @@ function getMainWorldExifStripperScript() {
         }
         return out;
     }
-
     function readAscii(u8, start, len) {
         let s = "";
         for (let i = 0; i < len; i++) s += String.fromCharCode(u8[start + i]);
         return s;
     }
-
     function stripJpegU8(u8) {
         if (u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return null;
         const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -254,7 +223,6 @@ function getMainWorldExifStripperScript() {
         }
         return stripped ? concatU8(parts) : null;
     }
-
     function stripPngU8(u8) {
         if (u8.length < 16) return null;
         for (let i = 0; i < 8; i++) if (u8[i] !== PNG_SIG[i]) return null;
@@ -277,7 +245,6 @@ function getMainWorldExifStripperScript() {
         }
         return stripped ? concatU8(parts) : null;
     }
-
     function stripWebpU8(u8) {
         if (u8.length < 12 || readAscii(u8, 0, 4) !== "RIFF" || readAscii(u8, 8, 4) !== "WEBP") return null;
         const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
@@ -307,7 +274,6 @@ function getMainWorldExifStripperScript() {
         hdr.set([0x57, 0x45, 0x42, 0x50], 8);
         return concatU8([hdr, body]);
     }
-
     async function cleanFile(file) {
         if (!window.__deadcordExifEnabled) return file;
         if (!(file instanceof Blob) || file.size < 12 || file.size > 50 * 1024 * 1024) return file;
@@ -331,9 +297,7 @@ function getMainWorldExifStripperScript() {
             return file;
         }
     }
-
     window.__deadcordCleanFile = cleanFile;
-
     const origFetch = window.fetch;
     if (typeof origFetch === "function") {
         window.fetch = async function(input, init) {
@@ -351,7 +315,6 @@ function getMainWorldExifStripperScript() {
             return origFetch.call(this, input, init);
         };
     }
-
     const origXhrOpen = XMLHttpRequest.prototype.open;
     const origXhrSend = XMLHttpRequest.prototype.send;
     XMLHttpRequest.prototype.open = function(method, url) {

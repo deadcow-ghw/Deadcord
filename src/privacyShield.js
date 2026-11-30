@@ -77,15 +77,12 @@ class PrivacyShield {
             permissionsDenied: 0
         };
     }
-
     setKillSwitch(tripped) {
         this.killSwitchTripped = Boolean(tripped);
     }
-
     isKillSwitchTripped() {
         return this.killSwitchTripped;
     }
-
     updateSettings({ useTor, clientIdentity } = {}) {
         if (typeof useTor === "boolean") {
             this.useTor = useTor;
@@ -94,44 +91,35 @@ class PrivacyShield {
             this.clientIdentity = clientIdentity;
         }
     }
-
     incrementExifCleaned() {
         this.stats.exifCleaned++;
     }
-
     applyWebRTCPolicy(sess) {
         try {
             const policy = this.useTor ? "disable_non_proxied_udp" : "default_public_interface_only";
             sess.setWebRTCIPHandlingPolicy(policy);
         } catch (_) {}
     }
-
     applyToSession(sess, profileName = "default", useTor = this.useTor, clientIdentity = this.clientIdentity) {
         this.useTor = Boolean(useTor);
         if (clientIdentity) this.clientIdentity = clientIdentity;
-
         this.applyWebRTCPolicy(sess);
-
         if (this.appliedSessions.has(sess)) {
             return;
         }
         this.appliedSessions.add(sess);
-
         sess.webRequest.onBeforeRequest({ urls: ["<all_urls>"] }, (details, callback) => {
             const url = details.url || "";
             const lowerUrl = url.toLowerCase();
-
             const isInternal =
                 lowerUrl.startsWith("devtools:") ||
                 lowerUrl.startsWith("data:") ||
                 lowerUrl.startsWith("blob:") ||
                 lowerUrl.startsWith("chrome-extension:");
-
             if (this.useTor && this.killSwitchTripped && !isInternal) {
                 this.blockedRequestsCount++;
                 return callback({ cancel: true });
             }
-
             if (lowerUrl.startsWith("http://") || lowerUrl.startsWith("ws://")) {
                 const isLocalLoopback =
                     lowerUrl.startsWith("http://127.0.0.1") ||
@@ -144,7 +132,6 @@ class PrivacyShield {
                     return callback({ cancel: true });
                 }
             }
-
             const isDiscordTelemetry =
                 (lowerUrl.includes("discord.com/api/v") || lowerUrl.includes("discordapp.com/api/v")) &&
                 (
@@ -153,35 +140,27 @@ class PrivacyShield {
                     lowerUrl.includes("/metrics") ||
                     lowerUrl.includes("/error-reporting")
                 );
-
             const isThirdPartyTracker = TRACKING_DOMAINS.some(d => lowerUrl.includes(d));
-
             if (isDiscordTelemetry) {
                 this.blockedRequestsCount++;
                 this.stats.scienceBlocked++;
-                // Rediriger vers un JSON vide pour simuler un succes 200 sans declencher ERR_BLOCKED_BY_CLIENT
                 return callback({ redirectURL: "data:application/json,{}" });
             }
-
             if (isThirdPartyTracker) {
                 this.blockedRequestsCount++;
                 if (lowerUrl.includes("sentry")) this.stats.sentryBlocked++;
                 else this.stats.trackingBlocked++;
                 return callback({ cancel: true });
             }
-
             callback({ cancel: false });
         });
-
         sess.webRequest.onBeforeSendHeaders((details, callback) => {
             if (details.method === "OPTIONS") {
                 return callback({ cancel: false });
             }
-
             const headers = { ...details.requestHeaders };
             const url = details.url || "";
             let modified = false;
-
             const isDiscordDomain =
                 url.startsWith("https://discord.com/") ||
                 url.startsWith("https://canary.discord.com/") ||
@@ -191,10 +170,8 @@ class PrivacyShield {
                 url.startsWith("wss://canary.discord.com/") ||
                 url.startsWith("wss://ptb.discord.com/") ||
                 url.startsWith("wss://gateway.discord.gg/");
-
             if (isDiscordDomain) {
                 this.stats.headersSanitized++;
-
                 for (const bad of ["x-debug-options", "x-discord-track", "x-client-data"]) {
                     const key = getHeaderKeyCaseInsensitive(headers, bad);
                     if (key) {
@@ -202,7 +179,6 @@ class PrivacyShield {
                         modified = true;
                     }
                 }
-
                 const identity = getIdentityProfile(this.clientIdentity);
                 if (identity.isDesktopClient) {
                     const superPropKey = getHeaderKeyCaseInsensitive(headers, "x-super-properties");
@@ -210,7 +186,6 @@ class PrivacyShield {
                         headers[superPropKey] = patchSuperPropertiesHeader(headers[superPropKey], this.clientIdentity);
                         modified = true;
                     }
-
                     if (
                         url.includes("/api/") ||
                         url.startsWith("https://gateway.discord.gg/") ||
@@ -241,13 +216,11 @@ class PrivacyShield {
                     }
                 }
             }
-
             if (modified) {
                 return callback({ requestHeaders: headers });
             }
             callback({});
         });
-
         sess.webRequest.onHeadersReceived((details, callback) => {
             const responseHeaders = { ...(details.responseHeaders || {}) };
             for (const leak of ["report-to", "nel", "x-client-data"]) {
@@ -259,7 +232,6 @@ class PrivacyShield {
             }
             callback({ responseHeaders });
         });
-
         sess.setPermissionRequestHandler((webContents, permission, callback, details) => {
             const origin = (details && details.requestingUrl) || (webContents && webContents.getURL()) || "";
             if (isTrustedDiscordOrigin(origin) && ALLOWED_PERMISSIONS.has(permission)) {
@@ -268,7 +240,6 @@ class PrivacyShield {
             this.stats.permissionsDenied++;
             callback(false);
         });
-
         sess.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
             const origin = requestingOrigin || (webContents && webContents.getURL()) || "";
             if (isTrustedDiscordOrigin(origin) && ALLOWED_PERMISSIONS.has(permission)) {
@@ -277,7 +248,6 @@ class PrivacyShield {
             return false;
         });
     }
-
     getStats() {
         return {
             totalBlocked: this.blockedRequestsCount,

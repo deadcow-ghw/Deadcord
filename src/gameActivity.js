@@ -133,17 +133,14 @@ class GameActivityManager extends EventEmitter {
         super();
         this.userDataDir = userDataDir;
         this.cachePath = path.join(userDataDir, "detectable_games_cache.json");
-
         this.gameDetectionEnabled = true;
         this.rpcServerEnabled = true;
         this.customGames = [];
-
         this.ipcServer = null;
         this.ipcSocketPath = null;
         this.flatpakSymlinkPath = null;
         this.ipcClients = new Map();
         this.nextClientId = 1;
-
         this.scanTimer = null;
         this.scanning = false;
         this.currentProcessGame = null;
@@ -157,17 +154,14 @@ class GameActivityManager extends EventEmitter {
             flags: 0,
             premium_type: 0
         };
-
         this.exeMap = new Map();
         this.steamAppMap = new Map();
         this.javaGames = [];
         this.detectableGames = [];
         this.detectableLastUpdated = 0;
-
         this._loadDetectableCache();
         this._rebuildIndex();
     }
-
     _loadDetectableCache() {
         try {
             if (fs.existsSync(this.cachePath)) {
@@ -179,12 +173,10 @@ class GameActivityManager extends EventEmitter {
             }
         } catch (_) {}
     }
-
     needsDetectableRefresh() {
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
         return this.detectableGames.length === 0 || (Date.now() - this.detectableLastUpdated) > SEVEN_DAYS;
     }
-
     updateDetectableGames(rawGames) {
         if (!Array.isArray(rawGames) || rawGames.length === 0) return false;
         try {
@@ -206,11 +198,9 @@ class GameActivityManager extends EventEmitter {
                 }
             }
             if (compact.length === 0) return false;
-
             this.detectableGames = compact;
             this.detectableLastUpdated = Date.now();
             this._rebuildIndex();
-
             const dir = path.dirname(this.cachePath);
             if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
             fs.writeFileSync(
@@ -223,7 +213,6 @@ class GameActivityManager extends EventEmitter {
             return false;
         }
     }
-
     setCustomGames(list) {
         if (!Array.isArray(list)) {
             this.customGames = [];
@@ -239,12 +228,10 @@ class GameActivityManager extends EventEmitter {
         }
         this._rebuildIndex();
     }
-
     _rebuildIndex() {
         this.exeMap.clear();
         this.steamAppMap.clear();
         this.javaGames = [];
-
         const register = (entry, priority) => {
             if (Array.isArray(entry.executables)) {
                 for (const rawExe of entry.executables) {
@@ -273,14 +260,12 @@ class GameActivityManager extends EventEmitter {
                 this.javaGames.push(entry);
             }
         };
-
         for (const g of this.detectableGames) register(g, 1);
         for (const g of BUILTIN_GAMES) register(g, 2);
         for (const c of this.customGames) {
             register({ id: c.id || null, name: c.name, executables: [c.executable], isCustom: true }, 3);
         }
     }
-
     setUser(user) {
         if (user && typeof user === "object" && user.id) {
             this.currentUser = {
@@ -295,7 +280,6 @@ class GameActivityManager extends EventEmitter {
             };
         }
     }
-
     configure({ gameDetectionEnabled, rpcServerEnabled, customGames } = {}) {
         if (customGames !== undefined) {
             this.setCustomGames(customGames);
@@ -317,17 +301,14 @@ class GameActivityManager extends EventEmitter {
             }
         }
     }
-
     start() {
         if (this.rpcServerEnabled) this._startIpcServer();
         if (this.gameDetectionEnabled) this._startProcessScanner();
     }
-
     stop() {
         this._stopProcessScanner();
         this._stopIpcServer();
     }
-
     _getIpcSocketCandidates() {
         if (process.platform === "win32") {
             return Array.from({ length: 10 }, (_, i) => `\\\\.\\pipe\\discord-ipc-${i}`);
@@ -335,7 +316,6 @@ class GameActivityManager extends EventEmitter {
         const runtimeDir = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || process.env.TMP || "/tmp";
         return Array.from({ length: 10 }, (_, i) => path.join(runtimeDir, `discord-ipc-${i}`));
     }
-
     _probeSocketInUse(socketPath) {
         return new Promise((resolve) => {
             const probe = net.createConnection(socketPath);
@@ -351,18 +331,15 @@ class GameActivityManager extends EventEmitter {
             probe.on("error", () => finish(false));
         });
     }
-
     async _startIpcServer() {
         if (this.ipcServer) return;
         const candidates = this._getIpcSocketCandidates();
-
         for (const candidate of candidates) {
             if (process.platform !== "win32" && fs.existsSync(candidate)) {
                 const inUse = await this._probeSocketInUse(candidate);
                 if (inUse) continue;
                 try { fs.unlinkSync(candidate); } catch (_) { continue; }
             }
-
             const bound = await new Promise((resolve) => {
                 const server = net.createServer((socket) => this._handleIpcConnection(socket));
                 server.once("error", () => {
@@ -376,7 +353,6 @@ class GameActivityManager extends EventEmitter {
                     resolve(server);
                 });
             });
-
             if (bound) {
                 this.ipcServer = bound;
                 this.ipcSocketPath = candidate;
@@ -385,7 +361,6 @@ class GameActivityManager extends EventEmitter {
             }
         }
     }
-
     _setupFlatpakSymlink(targetSocket) {
         if (process.platform !== "linux" || !process.env.XDG_RUNTIME_DIR) return;
         try {
@@ -399,7 +374,6 @@ class GameActivityManager extends EventEmitter {
             }
         } catch (_) {}
     }
-
     _stopIpcServer() {
         for (const [clientId, info] of this.ipcClients.entries()) {
             try { info.socket.destroy(); } catch (_) {}
@@ -412,7 +386,6 @@ class GameActivityManager extends EventEmitter {
             }
         }
         this.ipcClients.clear();
-
         if (this.ipcServer) {
             try { this.ipcServer.close(); } catch (_) {}
             this.ipcServer = null;
@@ -432,7 +405,6 @@ class GameActivityManager extends EventEmitter {
         }
         this.ipcSocketPath = null;
     }
-
     _handleIpcConnection(socket) {
         if (this.ipcClients.size >= MAX_IPC_CLIENTS) {
             socket.destroy();
@@ -447,14 +419,12 @@ class GameActivityManager extends EventEmitter {
             buffer: Buffer.alloc(0)
         };
         this.ipcClients.set(clientId, clientInfo);
-
         socket.on("data", (chunk) => {
             clientInfo.buffer = Buffer.concat([clientInfo.buffer, chunk]);
             if (clientInfo.buffer.length > MAX_IPC_FRAME_BYTES * 2) {
                 socket.destroy();
                 return;
             }
-
             while (clientInfo.buffer.length >= 8) {
                 const op = clientInfo.buffer.readUInt32LE(0);
                 const len = clientInfo.buffer.readUInt32LE(4);
@@ -463,10 +433,8 @@ class GameActivityManager extends EventEmitter {
                     return;
                 }
                 if (clientInfo.buffer.length < 8 + len) break;
-
                 const bodyStr = clientInfo.buffer.subarray(8, 8 + len).toString("utf-8");
                 clientInfo.buffer = clientInfo.buffer.subarray(8 + len);
-
                 let payload = null;
                 try {
                     payload = JSON.parse(bodyStr);
@@ -476,7 +444,6 @@ class GameActivityManager extends EventEmitter {
                 this._handleIpcFrame(clientInfo, op, payload);
             }
         });
-
         const cleanup = () => {
             const existed = this.ipcClients.delete(clientId);
             if (existed && clientInfo.activity) {
@@ -487,14 +454,11 @@ class GameActivityManager extends EventEmitter {
                 });
             }
         };
-
         socket.on("close", cleanup);
         socket.on("error", cleanup);
     }
-
     _handleIpcFrame(clientInfo, op, payload) {
         if (!payload || typeof payload !== "object") return;
-
         if (op === IPC_OP_HANDSHAKE) {
             clientInfo.appId = String(payload.client_id || "").slice(0, 32);
             const ready = {
@@ -516,24 +480,20 @@ class GameActivityManager extends EventEmitter {
             } catch (_) {}
             return;
         }
-
         if (op === IPC_OP_PING) {
             try {
                 clientInfo.socket.write(encodeIpcFrame(IPC_OP_PONG, payload));
             } catch (_) {}
             return;
         }
-
         if (op === IPC_OP_CLOSE) {
             clientInfo.socket.end();
             return;
         }
-
         if (op === IPC_OP_FRAME) {
             const cmd = payload.cmd;
             const args = payload.args || {};
             const nonce = payload.nonce ?? null;
-
             if (cmd === "SET_ACTIVITY") {
                 const rawAct = args.activity;
                 let normalized = null;
@@ -558,7 +518,6 @@ class GameActivityManager extends EventEmitter {
                         };
                     }
                 }
-
                 clientInfo.activity = normalized;
                 this.emit("activity-update", {
                     socketId: `deadcord-ipc-${clientInfo.id}`,
@@ -566,7 +525,6 @@ class GameActivityManager extends EventEmitter {
                     pid: args.pid || null,
                     source: "rpc"
                 });
-
                 try {
                     clientInfo.socket.write(encodeIpcFrame(IPC_OP_FRAME, {
                         cmd: "SET_ACTIVITY",
@@ -577,7 +535,6 @@ class GameActivityManager extends EventEmitter {
                 } catch (_) {}
                 return;
             }
-
             try {
                 clientInfo.socket.write(encodeIpcFrame(IPC_OP_FRAME, {
                     cmd: cmd || "DISPATCH",
@@ -588,13 +545,11 @@ class GameActivityManager extends EventEmitter {
             } catch (_) {}
         }
     }
-
     _startProcessScanner() {
         if (this.scanTimer) return;
         this._scanOnce();
         this.scanTimer = setInterval(() => this._scanOnce(), 4000);
     }
-
     _stopProcessScanner() {
         if (this.scanTimer) {
             clearInterval(this.scanTimer);
@@ -609,20 +564,17 @@ class GameActivityManager extends EventEmitter {
             });
         }
     }
-
     async _scanOnce() {
         if (this.scanning || !this.gameDetectionEnabled) return;
         this.scanning = true;
         try {
             const procs = await this.listRunningProcesses();
             const matched = this._matchGameFromProcesses(procs);
-
             if (matched) {
                 const gameKey = `${matched.id || ""}:${matched.name}`;
                 const rpcAlreadyActive = Array.from(this.ipcClients.values()).some(
                     c => c.activity && ((matched.id && c.appId === matched.id) || c.activity.name === matched.name)
                 );
-
                 if (rpcAlreadyActive) {
                     if (this.currentProcessGame) {
                         this.currentProcessGame = null;
@@ -634,7 +586,6 @@ class GameActivityManager extends EventEmitter {
                     }
                     return;
                 }
-
                 if (!this.currentProcessGame || this.currentProcessGame.key !== gameKey) {
                     const startedAt = Date.now();
                     this.currentProcessGame = {
@@ -660,7 +611,6 @@ class GameActivityManager extends EventEmitter {
             this.scanning = false;
         }
     }
-
     _emitProcessActivity() {
         if (!this.currentProcessGame) return;
         const g = this.currentProcessGame;
@@ -679,7 +629,6 @@ class GameActivityManager extends EventEmitter {
             source: "process"
         });
     }
-
     reemitActiveActivities() {
         for (const [clientId, info] of this.ipcClients.entries()) {
             if (info.activity) {
@@ -694,16 +643,13 @@ class GameActivityManager extends EventEmitter {
             this._emitProcessActivity();
         }
     }
-
     _matchGameFromProcesses(procs) {
         let bestMatch = null;
         let bestPriority = -1;
-
         for (const p of procs) {
             const cmdLower = (p.cmdline || "").toLowerCase();
             const exeLower = (p.exe || "").replace(/\\/g, "/").toLowerCase();
             const commLower = (p.name || "").toLowerCase();
-
             const wineExe = extractWineExe(p.cmdline);
             if (wineExe) {
                 const candidate = this.exeMap.get(wineExe.base);
@@ -712,7 +658,6 @@ class GameActivityManager extends EventEmitter {
                     bestPriority = candidate.priority;
                 }
             }
-
             if (p.steamAppId && this.steamAppMap.has(p.steamAppId)) {
                 const candidate = this.steamAppMap.get(p.steamAppId);
                 if ((candidate.priority || 2) > bestPriority) {
@@ -720,7 +665,6 @@ class GameActivityManager extends EventEmitter {
                     bestPriority = candidate.priority || 2;
                 }
             }
-
             if (commLower === "java" || commLower === "javaw.exe" || exeLower.endsWith("/java")) {
                 for (const jg of this.javaGames) {
                     if (jg.javaKeywords.some(kw => cmdLower.includes(kw))) {
@@ -731,12 +675,10 @@ class GameActivityManager extends EventEmitter {
                     }
                 }
             }
-
             const candidatesToCheck = [
                 normalizeExeName(exeLower),
                 commLower
             ].filter(Boolean);
-
             for (const cName of candidatesToCheck) {
                 if (IGNORED_PROCESSES.has(cName)) continue;
                 const found = this.exeMap.get(cName);
@@ -751,10 +693,8 @@ class GameActivityManager extends EventEmitter {
                 }
             }
         }
-
         return bestMatch;
     }
-
     async listRunningProcesses() {
         const procs = [];
         if (process.platform === "linux") {
@@ -765,7 +705,6 @@ class GameActivityManager extends EventEmitter {
                 return procs;
             }
             const myUid = typeof process.getuid === "function" ? process.getuid() : -1;
-
             for (const name of entries) {
                 if (!/^\d+$/.test(name)) continue;
                 const pid = parseInt(name, 10);
@@ -779,10 +718,8 @@ class GameActivityManager extends EventEmitter {
                     const comm = fs.readFileSync(`${procDir}/comm`, "utf-8").trim();
                     const cmdline = fs.readFileSync(`${procDir}/cmdline`, "utf-8").replace(/\0/g, " ").trim();
                     if (!cmdline) continue;
-
                     let exe = "";
                     try { exe = fs.readlinkSync(`${procDir}/exe`); } catch (_) {}
-
                     let steamAppId = null;
                     if (cmdline.includes("steamapps") || cmdline.includes("proton") || cmdline.includes("wine") || comm.includes("reaper")) {
                         try {
@@ -793,13 +730,11 @@ class GameActivityManager extends EventEmitter {
                             }
                         } catch (_) {}
                     }
-
                     procs.push({ pid, name: comm, cmdline, exe, steamAppId });
                 } catch (_) {}
             }
             return procs;
         }
-
         if (process.platform === "win32") {
             return new Promise((resolve) => {
                 execFile(
@@ -825,10 +760,8 @@ class GameActivityManager extends EventEmitter {
                 );
             });
         }
-
         return procs;
     }
-
     getStatus() {
         const rpcActivities = [];
         for (const [id, info] of this.ipcClients.entries()) {

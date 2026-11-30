@@ -3,7 +3,7 @@
 const IDENTITY_PROFILES = {
     "web-chrome": {
         id: "web-chrome",
-        label: "Navigateur Web Chrome (Anti-Ban Recommande)",
+        label: "Navigateur Web Chrome",
         isDesktopClient: false,
         os: "Linux",
         os_version: "",
@@ -58,7 +58,6 @@ function patchSuperPropertiesObject(props, mode) {
     if (!profile.isDesktopClient || !props || typeof props !== "object") {
         return props;
     }
-
     const patched = { ...props };
     patched.os = profile.os;
     patched.os_version = profile.os_version;
@@ -73,13 +72,11 @@ function patchSuperPropertiesObject(props, mode) {
         patched.native_build_number = profile.native_build_number;
     }
     patched.client_event_source = null;
-
     delete patched.referrer;
     delete patched.referring_domain;
     delete patched.referrer_current;
     delete patched.referring_domain_current;
     delete patched.device;
-
     return patched;
 }
 
@@ -113,13 +110,11 @@ function getMainWorldIdentityPatchScript(mode) {
         native_build_number: profile.native_build_number || null,
         userAgent: profile.userAgent
     });
-
     return `
 (function() {
     window.__deadcordClientIdentity = ${serializedProfile};
     if (window.__deadcordIdentityPatchInstalled) return;
     window.__deadcordIdentityPatchInstalled = true;
-
     function applyDesktopProperties(props) {
         const prof = window.__deadcordClientIdentity;
         if (!prof || !prof.isDesktopClient || !props || typeof props !== "object") return props;
@@ -145,20 +140,11 @@ function getMainWorldIdentityPatchScript(mode) {
         delete out.device;
         return out;
     }
-
     const origSend = WebSocket.prototype.send;
     WebSocket.prototype.send = function(data) {
         try {
             const prof = window.__deadcordClientIdentity;
-            if (
-                prof &&
-                prof.isDesktopClient &&
-                typeof data === "string" &&
-                this.url &&
-                this.url.includes("gateway.discord")
-            ) {
-                // Ne pas dependre d'un formatage exact ("op":2 vs "op": 2) :
-                // on parse puis on verifie l'opcode reel de l'IDENTIFY.
+            if (prof && prof.isDesktopClient && typeof data === "string" && this.url && this.url.includes("gateway.discord")) {
                 const payload = JSON.parse(data);
                 if (payload && payload.op === 2 && payload.d && payload.d.properties) {
                     payload.d.properties = applyDesktopProperties(payload.d.properties);
@@ -168,18 +154,11 @@ function getMainWorldIdentityPatchScript(mode) {
         } catch (_) {}
         return origSend.apply(this, arguments);
     };
-
     const origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
     XMLHttpRequest.prototype.setRequestHeader = function(name, value) {
         try {
             const prof = window.__deadcordClientIdentity;
-            if (
-                prof &&
-                prof.isDesktopClient &&
-                typeof name === "string" &&
-                name.toLowerCase() === "x-super-properties" &&
-                typeof value === "string"
-            ) {
+            if (prof && prof.isDesktopClient && typeof name === "string" && name.toLowerCase() === "x-super-properties" && typeof value === "string") {
                 const decoded = JSON.parse(atob(value));
                 const patched = applyDesktopProperties(decoded);
                 return origSetHeader.call(this, name, btoa(JSON.stringify(patched)));

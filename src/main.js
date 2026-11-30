@@ -34,8 +34,6 @@ const DEFAULT_CONFIG = {
     e2eeKey: "",
     streamFps: 60,
     streamResolution: "1080",
-    // Les fonctions Desktop (Spotify, jeux, RPC, client_status) ne sont
-    // exposees par Discord que pour une identite de client Desktop.
     clientIdentity: process.platform === "win32" ? "discord-windows" : "discord-linux",
     gameDetectionEnabled: true,
     rpcServerEnabled: true,
@@ -118,12 +116,10 @@ function saveConfig(cfg) {
     try {
         const current = loadConfig();
         const updated = { ...current, ...sanitizeConfigPatch(cfg) };
-
         const dir = path.dirname(configPath);
         if (!fs.existsSync(dir)) {
             fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
         }
-
         const diskPayload = { ...updated };
         if (diskPayload.e2eeKey) {
             const enc = encryptSecret(diskPayload.e2eeKey);
@@ -134,7 +130,6 @@ function saveConfig(cfg) {
         } else {
             delete diskPayload.e2eeKeyEncrypted;
         }
-
         fs.writeFileSync(configPath, JSON.stringify(diskPayload, null, 2), {
             encoding: "utf-8",
             mode: 0o600
@@ -144,8 +139,6 @@ function saveConfig(cfg) {
         } catch (_) {}
         return updated;
     } catch (_) {
-        // En cas d'echec d'ecriture, on retourne la config en memoire (pas une recharge disque
-        // qui masquerait l'erreur et perdrait les modifications en cours).
         return userConfig;
     }
 }
@@ -159,9 +152,6 @@ if (process.argv.includes("--no-tor")) {
 
 const gotInstanceLock = app.requestSingleInstanceLock();
 if (!gotInstanceLock) {
-    // Une seconde instance ne doit jamais initialiser quoi que ce soit :
-    // elle ouvrirait une fenetre supplementaire et entrerait en conflit
-    // avec le daemon Tor de la premiere instance.
     app.quit();
     process.exit(0);
 }
@@ -256,10 +246,8 @@ function openExternalSafely(rawUrl) {
         if (isPrivateOrLoopbackHost(parsed.hostname)) {
             return;
         }
-
         const isHttp = parsed.protocol === "http:";
         const isSuspicious = SUSPICIOUS_PHISHING_PATTERNS.some(re => re.test(parsed.hostname));
-
         if (isSuspicious || isHttp) {
             const reason = isSuspicious
                 ? "Ce lien ressemble a un domaine suspect ou de phishing (homographe / faux Discord)."
@@ -272,13 +260,11 @@ function openExternalSafely(rawUrl) {
                 title: "Deadcord Anti-Phishing",
                 message: `${reason}\n\nDestination : ${parsed.toString()}`
             };
-            // showMessageBoxSync plante si la fenetre parente est deja fermee.
             const choice = (mainWindow && !mainWindow.isDestroyed())
                 ? dialog.showMessageBoxSync(mainWindow, options)
                 : dialog.showMessageBoxSync(options);
             if (choice !== 1) return;
         }
-
         shell.openExternal(parsed.toString());
     } catch (_) {}
 }
@@ -286,13 +272,9 @@ function openExternalSafely(rawUrl) {
 function isPathBlockedForUpload(resolvedPath) {
     const norm = resolvedPath.replace(/\\/g, "/").toLowerCase();
     const parts = norm.split("/").filter(Boolean);
-
-    // Bloquer tout fichier ou segment de dossier cache (.ssh, .config, .env, etc.)
     for (const p of parts) {
         if (p.startsWith(".")) return true;
     }
-
-    // Bloquer les arborescences systeme et administratives
     if (
         norm.startsWith("/etc") ||
         norm.startsWith("/proc") ||
@@ -304,13 +286,10 @@ function isPathBlockedForUpload(resolvedPath) {
     ) {
         return true;
     }
-
-    // Autoriser uniquement les types de fichiers medias / documents declares
     const ext = path.extname(norm);
     if (!ALLOWED_UPLOAD_EXTENSIONS.has(ext)) {
         return true;
     }
-
     return false;
 }
 
@@ -320,8 +299,6 @@ function isAllowedIpcSender(event) {
         return false;
     }
     const frameUrl = (event.senderFrame && event.senderFrame.url) || event.sender.getURL() || "";
-    // n'autoriser que les origines Discord confiance ; "about:blank" n'est plus acceptee par defaut
-    // pour eviter tout contournement depuis une page vide/injectee.
     if (!frameUrl || frameUrl === "about:blank") return false;
     return isTrustedDiscordOrigin(frameUrl);
 }
@@ -374,18 +351,12 @@ function markTorReady() {
 function handleTorOutput(chunk) {
     torLogSeen = true;
     const text = chunk.toString("utf-8");
-    // Tor ecrit ses logs sur stderr par defaut : sans ce marqueur, le
-    // kill-switch s'ouvrait des que le port SOCKS respondait, avant la fin
-    // du bootstrap (fuite possible de requetes sur un circuit incomplet).
     if (text.includes("Bootstrapped 100%")) {
         markTorReady();
     }
 }
 
 function torSocketIsUsable(open) {
-    // Si aucun log n'est disponible, on garde le comportement historique
-    // (port ouvert = pret). Des que des logs arrivent, on exige le bootstrap
-    // complet avant de desactiver le kill-switch.
     return Boolean(open && (torBootstrapped || !torLogSeen));
 }
 
@@ -423,7 +394,6 @@ async function cleanupStaleTorDaemon(torDataDir) {
         if (!fs.existsSync(pidFile)) return;
         const pid = parseInt(fs.readFileSync(pidFile, "utf-8").trim(), 10);
         if (!pid || pid === process.pid) return;
-
         let cmdline = "";
         if (process.platform === "win32") {
             try {
@@ -435,10 +405,7 @@ async function cleanupStaleTorDaemon(torDataDir) {
         } else if (fs.existsSync(`/proc/${pid}/cmdline`)) {
             try { cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, "utf-8").replace(/\0/g, " "); } catch (_) {}
         }
-
-        // Ne jamais tuer un processus qui n'est pas notre daemon (PID reuse).
         if (!cmdline || !cmdline.includes(torDataDir) || !/tor(\.exe)?\b/i.test(cmdline)) return;
-
         try { process.kill(pid, "SIGTERM"); } catch (_) { return; }
         await new Promise(r => setTimeout(r, 350));
         try { process.kill(pid, "SIGKILL"); } catch (_) {}
@@ -450,7 +417,6 @@ function sendTorControlSignal(signal, timeoutMs = 4000) {
         if (!torCookiePath || !fs.existsSync(torCookiePath)) return resolve(false);
         let cookie = "";
         try { cookie = fs.readFileSync(torCookiePath).toString("hex"); } catch (_) { return resolve(false); }
-
         let sock = null;
         let buffer = "";
         let settled = false;
@@ -460,13 +426,11 @@ function sendTorControlSignal(signal, timeoutMs = 4000) {
             try { if (sock) sock.destroy(); } catch (_) {}
             resolve(ok);
         };
-
         try {
             sock = net.createConnection({ host: "127.0.0.1", port: torControlPort });
         } catch (_) {
             return resolve(false);
         }
-
         sock.setTimeout(timeoutMs, () => finish(false));
         sock.on("error", () => finish(false));
         sock.on("data", (chunk) => {
@@ -475,7 +439,6 @@ function sendTorControlSignal(signal, timeoutMs = 4000) {
             const okCount = lines.filter(l => /^250[ -]/.test(l)).length;
             const failed = lines.some(l => /^[45]\d\d[ -]/.test(l));
             if (failed) return finish(false);
-            // AUTHENTICATE + SIGNAL (et eventuellement QUIT) => au moins deux 250.
             if (okCount >= 2) finish(true);
         });
         sock.on("connect", () => {
@@ -493,32 +456,24 @@ async function startTorDaemon() {
         privacyShield.setKillSwitch(false);
         return false;
     }
-
     torReady = false;
     torBootstrapped = false;
     torLogSeen = false;
     privacyShield.setKillSwitch(true);
-
     const torBin = findTorBinary();
     if (!torBin) {
         notifyTorStatus();
         return false;
     }
-
     const torDataDir = path.join(app.getPath("userData"), "tor_runtime");
     if (!fs.existsSync(torDataDir)) {
         fs.mkdirSync(torDataDir, { recursive: true, mode: 0o700 });
     } else if (process.platform !== "win32") {
         try { fs.chmodSync(torDataDir, 0o700); } catch (_) {}
     }
-
-    // Un daemon orphelin (crash du client) gardait le port 9052 et le lock du
-    // DataDirectory, empechant tout redemarrage propre de Tor.
     await cleanupStaleTorDaemon(torDataDir);
-
     torControlPort = activeTorPort + 1;
     torCookiePath = path.join(torDataDir, "control_auth_cookie");
-
     const torArgs = [
         "--SocksPort", `127.0.0.1:${activeTorPort} KeepAliveIsolateSOCKSAuth`,
         "--DataDirectory", torDataDir,
@@ -527,7 +482,6 @@ async function startTorDaemon() {
         "--CookieAuthentication", "1",
         "--CookieAuthFile", torCookiePath
     ];
-
     if (userConfig.bridgeMode === "snowflake") {
         torArgs.push("--UseBridges", "1");
         const snowflakeClient = "/usr/bin/snowflake-client";
@@ -541,13 +495,10 @@ async function startTorDaemon() {
             torArgs.push("--Bridge", sanitizedBridge);
         }
     }
-
     try {
         torProcess = spawn(torBin, torArgs, { stdio: ["ignore", "pipe", "pipe"] });
-
         if (torProcess.stdout) torProcess.stdout.on("data", handleTorOutput);
         if (torProcess.stderr) torProcess.stderr.on("data", handleTorOutput);
-
         torProcess.on("error", () => {
             torProcess = null;
             torReady = false;
@@ -555,7 +506,6 @@ async function startTorDaemon() {
             if (userConfig.torEnabled) privacyShield.setKillSwitch(true);
             notifyTorStatus();
         });
-
         torProcess.on("exit", () => {
             torProcess = null;
             torReady = false;
@@ -564,7 +514,6 @@ async function startTorDaemon() {
             if (userConfig.torEnabled) privacyShield.setKillSwitch(true);
             notifyTorStatus();
         });
-
         consecutiveTorFailures = 0;
         return true;
     } catch (_) {
@@ -579,12 +528,7 @@ async function startTorDaemon() {
 
 async function renewTorCircuit() {
     if (!userConfig.torEnabled || !torProcess || torProcess.killed) return false;
-
-    // SIGHUP = RELOAD pour Tor, pas NEWNYM : le bouton "Renouveler" ne
-    // changeait donc jamais de circuit. On passe par le port de controle.
     if (await sendTorControlSignal("NEWNYM")) return true;
-
-    // Fallback pour les versions de Tor sans port de controle : redemarrage.
     await stopTorDaemon();
     if (!await startTorDaemon()) return false;
     return await waitForTorReady(12000);
@@ -597,7 +541,6 @@ function stopTorDaemon() {
     const proc = torProcess;
     if (!proc) return Promise.resolve();
     torProcess = null;
-
     return new Promise((resolve) => {
         let done = false;
         const finish = () => {
@@ -738,8 +681,6 @@ function ensureVencordPreset(enabled = true) {
         }
         settings.plugins = settings.plugins || {};
         for (const p of RECOMMENDED_VENCORD_PLUGINS) {
-            // Ne pas ecraser les reglages propres a chaque plugin (NoTrack,
-            // Translate, etc.) : seul le bool enable doit changer.
             const previous = settings.plugins[p];
             settings.plugins[p] = {
                 ...(previous && typeof previous === "object" ? previous : {}),
@@ -791,9 +732,7 @@ async function applyProxyToSession(sess) {
 function getSessionForProfile(profileId) {
     const prof = Object.prototype.hasOwnProperty.call(PROFILES, profileId) ? PROFILES[profileId] : PROFILES.p1;
     const sess = session.fromPartition(prof.partition);
-
     applyProxyToSession(sess).catch(() => {});
-
     try {
         sess.setDisplayMediaRequestHandler(async (request, callback) => {
             try {
@@ -804,7 +743,6 @@ function getSessionForProfile(profileId) {
                 if (userConfig.streamResolution === "720") targetWidth = 1280;
                 else if (userConfig.streamResolution === "1440") targetWidth = 2560;
                 else if (userConfig.streamResolution === "source") targetWidth = 3840;
-
                 const width = isWayland ? targetWidth : 176;
                 const sources = await desktopCapturer.getSources({
                     types: ["screen", "window"],
@@ -813,23 +751,19 @@ function getSessionForProfile(profileId) {
                         height: Math.round(width * (9 / 16))
                     }
                 });
-
                 if (!sources || sources.length === 0) {
                     return callback(null);
                 }
-
                 const streams = { video: sources[0] };
                 if (request.audioRequested) {
                     streams.audio = "loopback";
                 }
-
                 callback(streams);
             } catch (_) {
                 callback(null);
             }
         });
     } catch (_) {}
-
     if (!configuredDownloadSessions.has(sess)) {
         configuredDownloadSessions.add(sess);
         sess.on("will-download", (event, item) => {
@@ -869,7 +803,6 @@ function getSessionForProfile(profileId) {
             }
         });
     }
-
     privacyShield.applyToSession(sess, prof.name, userConfig.torEnabled, userConfig.clientIdentity);
     return sess;
 }
@@ -880,8 +813,6 @@ async function panicTrigger() {
     panicInProgress = true;
     cleanupAllDaemons();
     try { clipboard.clear(); } catch (_) {}
-    // app.exit() immediate tuait le processus avant la fin de ces promises :
-    // la purge "totale" du panic button ne se terminait jamais.
     await Promise.all(Object.values(PROFILES).map(async (prof) => {
         try {
             const sess = session.fromPartition(prof.partition);
@@ -897,18 +828,14 @@ function switchProfile(profileId) {
         wipeIncognitoSession();
     }
     currentProfile = profileId;
-
     if (mainWindow && !mainWindow.isDestroyed()) {
         const oldWin = mainWindow;
         mainWindow = null;
-        // Attendre la fermeture effective de l'ancienne fenetre avant d'en creer une
-        // nouvelle, afin d'eviter toute concurrence sur le daemon Tor et les sessions.
         let closed = false;
         const onClosed = () => { closed = true; };
         oldWin.once("closed", onClosed);
         oldWin.close();
         if (!closed) {
-            // Si la fermeture est quasi-synchrone, creer la fenetre maintenant.
             setTimeout(() => { if (!closed) createWindow(); }, 0);
         }
     } else {
@@ -919,12 +846,10 @@ function switchProfile(profileId) {
 async function purgeSessionData() {
     const prof = PROFILES[currentProfile];
     const sess = session.fromPartition(prof.partition);
-
     await sess.clearStorageData({
         storages: ["cookies", "localstorage", "indexdb", "serviceworkers", "cachestorage", "shadercache"]
     });
     await sess.clearCache();
-
     if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.reloadIgnoringCache();
     }
@@ -934,7 +859,6 @@ async function purgeSessionData() {
 function createWindow() {
     const initialSession = getSessionForProfile(currentProfile);
     const identity = getIdentityProfile(userConfig.clientIdentity);
-
     mainWindow = new BrowserWindow({
         width: 1280,
         height: 800,
@@ -957,11 +881,9 @@ function createWindow() {
             enableRemoteModule: false
         }
     });
-
     if (userConfig.contentProtectionEnabled) {
         try { mainWindow.setContentProtection(true); } catch (_) {}
     }
-
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
         try {
             const parsed = new URL(url);
@@ -972,7 +894,6 @@ function createWindow() {
         } catch (_) {}
         return { action: "deny" };
     });
-
     mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
         try {
             const parsed = new URL(targetUrl);
@@ -984,21 +905,17 @@ function createWindow() {
             event.preventDefault();
         }
     });
-
     mainWindow.loadURL("https://discord.com/app", {
         userAgent: identity.webUserAgent
     });
-
     setupKeyboardShortcuts();
 }
 
 function setupKeyboardShortcuts() {
     if (!mainWindow) return;
-
     mainWindow.webContents.on("before-input-event", (event, input) => {
         if (input.type !== "keyDown") return;
         const key = (input.key || "").toLowerCase();
-
         if (input.control && input.shift && key === "x") {
             event.preventDefault();
             panicTrigger();
@@ -1049,16 +966,13 @@ ipcMain.handle("deadcord:read-file-for-upload", async (event, filePath) => {
         }
         filePath = path.resolve(filePath);
         if (!fs.existsSync(filePath)) return null;
-
         const realPath = fs.realpathSync(filePath);
         if (isPathBlockedForUpload(realPath)) {
             return null;
         }
-
         const stat = fs.statSync(realPath);
         if (!stat.isFile()) return null;
         if (stat.size > 500 * 1024 * 1024) return null;
-
         let buffer = fs.readFileSync(realPath);
         const ext = path.extname(realPath).toLowerCase();
         const mimeMap = {
@@ -1082,7 +996,6 @@ ipcMain.handle("deadcord:read-file-for-upload", async (event, filePath) => {
             ".zip": "application/zip"
         };
         const type = mimeMap[ext] || "application/octet-stream";
-
         if (userConfig.exifCleanerEnabled !== false && type.startsWith("image/") && type !== "image/gif") {
             const cleaned = stripImageMetadata(buffer, ext);
             if (cleaned.stripped) {
@@ -1090,7 +1003,6 @@ ipcMain.handle("deadcord:read-file-for-upload", async (event, filePath) => {
                 privacyShield.incrementExifCleaned();
             }
         }
-
         return {
             name: path.basename(realPath),
             type,
@@ -1152,16 +1064,12 @@ ipcMain.handle("deadcord:get-clipboard-image", async (event) => {
 ipcMain.handle("deadcord:get-config", (event) => {
     if (!isAllowedIpcSender(event)) return null;
     const cfg = loadConfig();
-    // NE JAMAIS renvoyer la cle E2EE en clair via get-config (risque de vol par XSS).
-    // Le preload ne stocke la cle qu'en memoire, jamais depuis cette reponse.
     const { e2eeKey, ...safeCfg } = cfg;
     return { ...safeCfg, hasE2EEKey: Boolean(e2eeKey) };
 });
 
 ipcMain.handle("deadcord:get-e2ee-key", (event) => {
     if (!isAllowedIpcSender(event)) return null;
-    // Retourne la cle E2EE uniquement au preload (contexte isole).
-    // Jamais expose via DeadcordNative au main world (risque XSS / vol de cle).
     const cfg = loadConfig();
     return cfg.e2eeKey || "";
 });
@@ -1171,7 +1079,6 @@ ipcMain.handle("deadcord:save-config", async (event, cfg) => {
     const prevConfig = { ...userConfig };
     const updated = saveConfig(cfg || {});
     userConfig = updated;
-
     if (userConfig.torEnabled && !torProcess) {
         await startTorDaemon();
         await waitForTorReady(12000);
@@ -1187,13 +1094,11 @@ ipcMain.handle("deadcord:save-config", async (event, cfg) => {
         await startTorDaemon();
         await waitForTorReady(12000);
     }
-
     if (mainWindow && !mainWindow.isDestroyed()) {
         try {
             mainWindow.setContentProtection(Boolean(userConfig.contentProtectionEnabled));
         } catch (_) {}
     }
-
     privacyShield.updateSettings({
         useTor: userConfig.torEnabled,
         clientIdentity: userConfig.clientIdentity
@@ -1201,13 +1106,11 @@ ipcMain.handle("deadcord:save-config", async (event, cfg) => {
     const sess = getSessionForProfile(currentProfile);
     await applyProxyToSession(sess);
     privacyShield.applyWebRTCPolicy(sess);
-
     gameActivity.configure({
         gameDetectionEnabled: userConfig.gameDetectionEnabled !== false,
         rpcServerEnabled: userConfig.rpcServerEnabled !== false,
         customGames: userConfig.customGames || []
     });
-
     notifyTorStatus();
     return updated;
 });
@@ -1316,8 +1219,6 @@ ipcMain.on("deadcord:panic", (event) => {
 
 ipcMain.handle("deadcord:relaunch", async (event) => {
     if (!isAllowedIpcSender(event)) return;
-    // Il faut attendre que Tor ait effectivement quitte : sinon le nouveau
-    // processus trouve le port 9052 et le lock du DataDirectory occupes.
     await stopTorDaemon();
     gameActivity.stop();
     app.relaunch();
@@ -1365,7 +1266,6 @@ app.whenReady().then(async () => {
     startTorMonitor();
     gameActivity.start();
     createWindow();
-
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
