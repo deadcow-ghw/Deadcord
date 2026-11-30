@@ -2,7 +2,7 @@
 Name=Deadcord
 GenericName=Client Discord Sécurisé & Anti-Tracking
 Comment=Client Discord hybride WebCord + Vencord avec isolation multi-comptes et anti-télémétrie
-Exec=/home/ghw/.local/bin/deadcord
+Exec=$HOME/.local/bin/deadcord
 Icon=deadcord
 Terminal=false
 Type=Application

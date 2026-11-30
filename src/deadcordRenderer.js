@@ -394,7 +394,7 @@
                     React.createElement("div", null,
                         React.createElement("h2", {
                             style: { color: "var(--header-primary, #f2f3f5)", fontSize: "20px", fontWeight: "700", margin: 0 }
-                        }, "Parametres Deadcord v1.3"),
+                        }, "Parametres Deadcord v1.4"),
                         React.createElement("p", {
                             style: { color: "var(--text-muted, #949ba4)", fontSize: "13px", marginTop: "4px", marginBottom: 0 }
                         }, "Client Discord durci : Tor Fail-Closed, Securite Anti-Ban, Detection Jeux/RPC & E2EE v2.")
@@ -560,7 +560,7 @@
                 React.createElement("div", { style: cardStyle },
                     React.createElement("div", { style: headerStyle }, "Routage Reseau Tor (Fail-Closed + Isolation Circuits + Anti-Fuite)"),
                     React.createElement("div", { style: descStyle },
-                        "Kill-switch ferme au demarrage, isolation des circuits par destination (IsolateDestAddr/Port), blocage HTTP en clair, DNS verrouille et WebRTC force en mode relay sous Tor."
+                        "Kill-switch ferme au demarrage, circuits Tor stables avec KeepAliveIsolateSOCKSAuth (pas d'IP jumping), blocage HTTP en clair, DNS verrouille et WebRTC force en mode relay sous Tor."
                     ),
                     React.createElement("label", {
                         style: { display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", fontWeight: "500" }

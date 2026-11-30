@@ -1,4 +1,4 @@
-# Deadcord v1.3.0 - Script d'installation Windows
+# Deadcord v1.4.0 - Script d'installation Windows
 $ErrorActionPreference = "Stop"
 
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -48,45 +48,44 @@ if ([string]::IsNullOrWhiteSpace($setupPlugins) -or $setupPlugins -match "^[oOyY
     if (-not (Test-Path $vencordDir)) {
         New-Item -ItemType Directory -Path $vencordDir -Force | Out-Null
     }
-    $settingsJson = @"
-{
-    "autoUpdate": true,
-    "autoUpdateNotification": false,
-    "useQuickCss": true,
-    "themeLinks": [],
-    "enabledThemes": [],
-    "plugins": {
-        "Translate": { "enabled": true },
-        "NoTrack": { "enabled": true },
-        "VoiceMessages": { "enabled": true },
-        "BetterFolders": { "enabled": true },
-        "ClearURLs": { "enabled": true },
-        "ValidUser": { "enabled": true },
-        "PermissionsViewer": { "enabled": true },
-        "SilentMessageToggle": { "enabled": true },
-        "CallTimer": { "enabled": true },
-        "VolumeBooster": { "enabled": true },
-        "RelationshipNotifier": { "enabled": true },
-        "BiggerStreamPreview": { "enabled": true },
-        "ImageZoom": { "enabled": true },
-        "TypingTweaks": { "enabled": true },
-        "FixCodeblockGap": { "enabled": true },
-        "FixImagesQuality": { "enabled": true },
-        "FixSpotifyEmbeds": { "enabled": true },
-        "FixYoutubeEmbeds": { "enabled": true },
-        "OpenInApp": { "enabled": true },
-        "WebKeybinds": { "enabled": true },
-        "WebScreenShareFixes": { "enabled": true },
-        "BadgeAPI": { "enabled": true },
-        "CommandsAPI": { "enabled": true },
-        "MessageAccessoriesAPI": { "enabled": true },
-        "UserSettingsAPI": { "enabled": true },
-        "CrashHandler": { "enabled": true }
+    $settingsFile = [System.IO.Path]::Combine($vencordDir, "settings.json")
+    # Compatible Windows PowerShell 5.1 (pas de -AsHashtable).
+    $settings = $null
+    if (Test-Path $settingsFile) {
+        try {
+            $settings = Get-Content -Path $settingsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        } catch {
+            $settings = $null
+        }
     }
-}
-"@
-    [System.IO.File]::WriteAllText([System.IO.Path]::Combine($vencordDir, "settings.json"), $settingsJson, [System.Text.Encoding]::UTF8)
-    Write-Host "-> Extensions Vencord configurees." -ForegroundColor Green
+    if ($null -eq $settings) { $settings = New-Object PSCustomObject }
+    if ($null -eq $settings.PSObject.Properties["plugins"]) {
+        $settings | Add-Member -NotePropertyName plugins -NotePropertyValue (New-Object PSCustomObject)
+    }
+    $recommended = @(
+        "Translate", "NoTrack", "VoiceMessages", "BetterFolders", "ClearURLs",
+        "ValidUser", "PermissionsViewer", "SilentMessageToggle", "CallTimer",
+        "VolumeBooster", "RelationshipNotifier", "BiggerStreamPreview", "ImageZoom",
+        "TypingTweaks", "FixCodeblockGap", "FixImagesQuality", "FixSpotifyEmbeds",
+        "FixYoutubeEmbeds", "OpenInApp", "WebKeybinds", "WebScreenShareFixes",
+        "BadgeAPI", "CommandsAPI", "MessageAccessoriesAPI", "UserSettingsAPI",
+        "CrashHandler"
+    )
+    foreach ($name in $recommended) {
+        $plugins = $settings.plugins
+        if ($null -eq $plugins.PSObject.Properties[$name]) {
+            $plugins | Add-Member -NotePropertyName $name -NotePropertyValue (New-Object PSCustomObject)
+        }
+        $entry = $plugins.$name
+        if ($null -eq $entry -or $entry -isnot [PSCustomObject]) {
+            $entry = New-Object PSCustomObject
+            $plugins.$name = $entry
+        }
+        $entry | Add-Member -NotePropertyName enabled -NotePropertyValue $true -Force
+    }
+    $settingsJson = $settings | ConvertTo-Json -Depth 100
+    [System.IO.File]::WriteAllText($settingsFile, $settingsJson, [System.Text.Encoding]::UTF8)
+    Write-Host "-> Pack Vencord active (reglages existants conserves)." -ForegroundColor Green
 }
 
 Write-Host "=== Installation terminee avec succes ! ===" -ForegroundColor Cyan

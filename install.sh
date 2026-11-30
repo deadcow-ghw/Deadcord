@@ -4,7 +4,7 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="$HOME/.local/share/deadcord"
 
-echo "=== Installation de Deadcord v1.3.0 ==="
+echo "=== Installation de Deadcord v1.4.0 ==="
 
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.local/share/applications"
@@ -78,44 +78,48 @@ elif [ -t 0 ]; then
 fi
 
 if [[ "$SETUP_PLUGINS" =~ ^[oOyY] ]]; then
-    mkdir -p "$HOME/.config/deadcord/vencordData/settings"
-    cat << 'JSON_EOF' > "$HOME/.config/deadcord/vencordData/settings/settings.json"
-{
-    "autoUpdate": true,
-    "autoUpdateNotification": false,
-    "useQuickCss": true,
-    "themeLinks": [],
-    "enabledThemes": [],
-    "plugins": {
-        "Translate": { "enabled": true },
-        "NoTrack": { "enabled": true },
-        "VoiceMessages": { "enabled": true },
-        "BetterFolders": { "enabled": true },
-        "ClearURLs": { "enabled": true },
-        "ValidUser": { "enabled": true },
-        "PermissionsViewer": { "enabled": true },
-        "SilentMessageToggle": { "enabled": true },
-        "CallTimer": { "enabled": true },
-        "VolumeBooster": { "enabled": true },
-        "RelationshipNotifier": { "enabled": true },
-        "BiggerStreamPreview": { "enabled": true },
-        "ImageZoom": { "enabled": true },
-        "TypingTweaks": { "enabled": true },
-        "FixCodeblockGap": { "enabled": true },
-        "FixImagesQuality": { "enabled": true },
-        "FixSpotifyEmbeds": { "enabled": true },
-        "FixYoutubeEmbeds": { "enabled": true },
-        "OpenInApp": { "enabled": true },
-        "WebKeybinds": { "enabled": true },
-        "WebScreenShareFixes": { "enabled": true },
-        "BadgeAPI": { "enabled": true },
-        "CommandsAPI": { "enabled": true },
-        "MessageAccessoriesAPI": { "enabled": true },
-        "UserSettingsAPI": { "enabled": true },
-        "CrashHandler": { "enabled": true }
-    }
-}
-JSON_EOF
+    SETTINGS_FILE="$HOME/.config/deadcord/vencordData/settings/settings.json"
+    mkdir -p "$(dirname "$SETTINGS_FILE")"
+    if command -v python3 >/dev/null 2>&1; then
+        # Fusionner au lieu d'ecraser : les reglages personnels des plugins
+        # (et les plugins non recommandes) doivent survivre a une reinstallation.
+        python3 - "$SETTINGS_FILE" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+recommended = [
+    "Translate", "NoTrack", "VoiceMessages", "BetterFolders", "ClearURLs",
+    "ValidUser", "PermissionsViewer", "SilentMessageToggle", "CallTimer",
+    "VolumeBooster", "RelationshipNotifier", "BiggerStreamPreview", "ImageZoom",
+    "TypingTweaks", "FixCodeblockGap", "FixImagesQuality", "FixSpotifyEmbeds",
+    "FixYoutubeEmbeds", "OpenInApp", "WebKeybinds", "WebScreenShareFixes",
+    "BadgeAPI", "CommandsAPI", "MessageAccessoriesAPI", "UserSettingsAPI",
+    "CrashHandler"
+]
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+except Exception:
+    data = {}
+if not isinstance(data, dict):
+    data = {}
+data.setdefault("plugins", {})
+if not isinstance(data["plugins"], dict):
+    data["plugins"] = {}
+for name in recommended:
+    entry = data["plugins"].get(name)
+    if not isinstance(entry, dict):
+        entry = {}
+    entry["enabled"] = True
+    data["plugins"][name] = entry
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=4, ensure_ascii=False)
+os.replace(tmp, path)
+PY
+        echo "-> Pack Vencord recommande active (reglages existants conserves)."
+    else
+        echo "[!] python3 introuvable : pack Vencord non modifie pour eviter d'ecraser vos reglages." >&2
+    fi
 fi
 
 echo "=== Deadcord installe avec succes ! Lancez 'deadcord' pour demarrer. ==="

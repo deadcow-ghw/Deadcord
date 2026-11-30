@@ -155,9 +155,10 @@ function getMainWorldIdentityPatchScript(mode) {
                 prof.isDesktopClient &&
                 typeof data === "string" &&
                 this.url &&
-                this.url.includes("gateway.discord") &&
-                data.includes('"op":2')
+                this.url.includes("gateway.discord")
             ) {
+                // Ne pas dependre d'un formatage exact ("op":2 vs "op": 2) :
+                // on parse puis on verifie l'opcode reel de l'IDENTIFY.
                 const payload = JSON.parse(data);
                 if (payload && payload.op === 2 && payload.d && payload.d.properties) {
                     payload.d.properties = applyDesktopProperties(payload.d.properties);

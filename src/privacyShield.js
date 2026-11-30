@@ -186,7 +186,11 @@ class PrivacyShield {
                 url.startsWith("https://discord.com/") ||
                 url.startsWith("https://canary.discord.com/") ||
                 url.startsWith("https://ptb.discord.com/") ||
-                url.startsWith("https://gateway.discord.gg/");
+                url.startsWith("https://gateway.discord.gg/") ||
+                url.startsWith("wss://discord.com/") ||
+                url.startsWith("wss://canary.discord.com/") ||
+                url.startsWith("wss://ptb.discord.com/") ||
+                url.startsWith("wss://gateway.discord.gg/");
 
             if (isDiscordDomain) {
                 this.stats.headersSanitized++;
@@ -207,7 +211,14 @@ class PrivacyShield {
                         modified = true;
                     }
 
-                    if (url.includes("/api/") || url.startsWith("https://gateway.discord.gg/")) {
+                    if (
+                        url.includes("/api/") ||
+                        url.startsWith("https://gateway.discord.gg/") ||
+                        url.startsWith("wss://gateway.discord.gg/") ||
+                        url.startsWith("wss://discord.com/") ||
+                        url.startsWith("wss://canary.discord.com/") ||
+                        url.startsWith("wss://ptb.discord.com/")
+                    ) {
                         const uaKey = getHeaderKeyCaseInsensitive(headers, "user-agent") || "User-Agent";
                         headers[uaKey] = identity.userAgent;
                         for (const ch of ["sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform", "sec-ch-ua-full-version-list"]) {

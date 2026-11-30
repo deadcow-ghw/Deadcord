@@ -148,9 +148,17 @@ const derivedKeyCache = new Map();
 const E2EE_V2_AAD = new TextEncoder().encode("deadcord-e2ee-v2");
 const MAX_E2EE_CIPHER_LEN = 16384;
 
+ipcRenderer.invoke("deadcord:get-e2ee-key").then(key => {
+    if (key && typeof key === "string") {
+        e2eeSecretPassphrase = key;
+        derivedKeyCache.clear();
+    }
+}).catch(() => {});
+
 ipcRenderer.invoke("deadcord:get-config").then(cfg => {
-    if (cfg && cfg.e2eeKey) {
-        e2eeSecretPassphrase = cfg.e2eeKey;
+    if (cfg && cfg.hasE2EEKey && !e2eeSecretPassphrase) {
+        // La cle n'est pas retournee par get-config (securite). Elle a deja ete
+        // restauree ci-dessus via get-e2ee-key (IPC preload uniquement).
     }
 }).catch(() => {});
 
@@ -645,7 +653,17 @@ contextBridge.exposeInMainWorld("DeadcordNative", {
         derivedKeyCache.clear();
         return ipcRenderer.invoke("deadcord:save-config", { e2eeKey: e2eeSecretPassphrase });
     },
-    getE2EEKey: () => e2eeSecretPassphrase,
+    // Chiffrement/dechiffrement E2EE lies a la cle memorisee dans le preload (jamais exposee au main world).
+    encryptE2EEMessage: async (text) => {
+        if (!e2eeSecretPassphrase || typeof text !== "string") return text;
+        return encryptE2EEMessage(text, e2eeSecretPassphrase);
+    },
+    decryptE2EEMessage: async (cipherText) => {
+        if (!e2eeSecretPassphrase || !cipherText) return null;
+        return decryptE2EEMessage(cipherText, e2eeSecretPassphrase);
+    },
+    // getE2EEKey est intentionnellement non exposé au main world : la clé E2EE
+    // ne doit jamais être lisible par les scripts de la page Discord (risque XSS / vol de cle).
     renewTorCircuit: () => ipcRenderer.invoke("deadcord:renew-tor-circuit"),
     clearClipboard: () => ipcRenderer.invoke("deadcord:clear-clipboard"),
     applyVencordPreset: (enabled) => ipcRenderer.invoke("deadcord:apply-vencord-preset", enabled),
