@@ -313,16 +313,52 @@ Lors du premier lancement :
 
 ---
 
-### 🔄 Mise à jour
+### 🔄 Mise à jour (système de releases GitHub)
 
-Deadcord inclut un vérificateur de mise à jour intégré :
+Deadcord utilise le **système de releases GitHub** pour ses mises à jour. Dès que vous publiez une nouvelle release sur le dépôt GitHub, le client la détecte automatiquement et la propose à tous les utilisateurs.
+
+#### Comment ça marche
+
+Le client interroge l'API GitHub `releases/latest` du dépôt `deadcow-ghw/Deadcord` et compare le numéro de version avec la version installée (`CURRENT_VERSION`). Si une version plus récente est disponible, elle s'affiche dans **Paramètres > Deadcord > Mise à jour Deadcord & Vencord**.
+
+#### Vérifier une mise à jour (utilisateur)
 
 1. Ouvrez **Paramètres > Deadcord > Mise à jour Deadcord & Vencord**.
 2. Cliquez sur **Vérifier les mises à jour**.
-3. Si une nouvelle version est disponible, cliquez sur **Télécharger** pour ouvrir la page GitHub Releases.
-4. Pour mettre à jour Vencord, cliquez sur **Mettre à jour Vencord** : l'archive sera téléchargée dans `vencord/`. Remplacez alors les fichiers `vencordDesktop*.js` et `.css` manuellement, puis relancez Deadcord.
+3. Si une nouvelle version est disponible, le client affiche `Nouvelle version disponible : vX.Y.Z`.
+4. Cliquez sur **Télécharger vX.Y.Z** pour ouvrir la page GitHub Releases et télécharger l'artefact de votre plateforme (`.tar.gz`, `.zip` ou `.apk`).
 
-Vous pouvez également consulter les [releases GitHub](https://github.com/deadcow-ghw/Deadcord/releases/latest) pour télécharger directement la dernière version de votre plateforme.
+#### Publier une nouvelle version (mainteneur)
+
+Pour proposer une mise à jour à tous les utilisateurs, publiez une release sur GitHub :
+
+1. **Créez un tag** et poussez-le :
+   ```bash
+   git tag v1.4.1
+   git push origin v1.4.1
+   ```
+
+2. **Ou créez une release directement sur GitHub** :
+   - Allez sur [github.com/deadcow-ghw/Deadcord/releases](https://github.com/deadcow-ghw/Deadcord/releases)
+   - Cliquez sur **Draft a new release**
+   - Choisissez un tag (ex: `v1.4.1`)
+   - Rédigez les notes de version
+   - Cliquez sur **Publish release**
+
+3. **GitHub Actions se charge du reste** : le workflow `release.yml` compile automatiquement les builds Linux (`.tar.gz`), Windows (`.zip`) et Android (`.apk`) et les attache à la release.
+
+4. **Les utilisateurs sont notifiés** : au prochain lancement de Deadcord, le vérificateur de mise à jour détecte la nouvelle release et la propose dans les paramètres.
+
+#### Mettre à jour les extensions Vencord
+
+Les extensions Vencord sont gérées séparément depuis leur propre dépôt GitHub (`Vendicated/Vencord`) :
+
+1. Dans **Paramètres > Deadcord > Mise à jour Deadcord & Vencord**, cliquez sur **Mettre à jour Vencord**.
+2. L'archive Vencord est téléchargée dans le dossier `vencord/`.
+3. Remplacez manuellement les fichiers `vencordDesktop*.js` et `.css` par les nouveaux.
+4. Relancez Deadcord pour appliquer.
+
+Vous pouvez également consulter directement les [releases GitHub](https://github.com/deadcow-ghw/Deadcord/releases/latest) pour télécharger la dernière version de votre plateforme.
 
 ---
 
