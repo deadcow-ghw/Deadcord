@@ -79,9 +79,13 @@ Deadcord ne se contente pas d'être un client Discord alternatif : il est conçu
   - [7. Pack Extensions Axé Confidentialité (Vencord)](#7-pack-extensions-axé-confidentialité-vencord)
 - [Raccourcis Clavier](#raccourcis-clavier)
 - [Installation & Démarrage Rapide](#installation--démarrage-rapide)
+  - [Avant de commencer](#avant-de-commencer)
   - [Linux (Arch, Omarchy, Debian, Fedora, Ubuntu)](#linux-arch-omarchy-debian-fedora-ubuntu)
   - [Windows](#windows)
   - [Android](#android)
+  - [Configuration initiale (toutes plateformes)](#configuration-initiale-toutes-plateformes)
+  - [Mise à jour](#mise-à-jour)
+  - [Dépannage](#dépannage)
 - [Guide de Compilation & Packaging](#guide-de-compilation--packaging)
   - [1. Compilation & Archive Linux (.tar.gz)](#1-compilation--archive-linux-targz)
   - [2. Packaging Windows (.zip)](#2-packaging-windows-zip)
@@ -178,12 +182,34 @@ Deadcord ne se contente pas d'être un client Discord alternatif : il est conçu
 
 ## Installation & Démarrage Rapide
 
-### Linux (Arch, Omarchy, Debian, Fedora, Ubuntu)
+Deadcord s'installe de trois manières selon votre plateforme : via les installeurs dédiés (recommandé), via les archives prêtes à l'emploi, ou en compilant depuis les sources.
+
+### Avant de commencer
+
+| Prérequis | Linux | Windows | Android |
+|-----------|-------|---------|---------|
+| Git | ✅ | ✅ | ❌ |
+| Node.js / Electron | ✅ | ✅ | ❌ |
+| Tor (ou Orbot sur Android) | ✅ | ✅ | ✅ |
+| Java JDK 17 | ❌ | ❌ | ✅ (uniquement pour compiler) |
+| Android SDK 35 | ❌ | ❌ | ✅ (uniquement pour compiler) |
+
+---
+
+### 🐧 Linux (Arch, Omarchy, Debian, Fedora, Ubuntu)
+
+#### Méthode 1 : Installateur automatique (recommandé)
 
 ```bash
+# 1. Cloner le dépôt
 git clone git@github.com:deadcow-ghw/Deadcord.git
 cd Deadcord
+
+# 2. Rendre l'installeur exécutable et le lancer
+chmod +x install.sh
 ./install.sh --with-plugins
+
+# 3. Lancer Deadcord
 deadcord
 ```
 
@@ -191,25 +217,124 @@ L'installateur configure :
 - Le binaire exécutable dans `~/.local/bin/deadcord`
 - Le lanceur d'application de bureau dans `~/.local/share/applications/deadcord.desktop`
 - Les icônes SVG et PNG haute définition
-- Les paramètres de confidentialité Vencord pré-activés
+- Les paramètres de confidentialité Vencord pré-activés (NoTrack, ClearURLs, Translate, VoiceMessages, etc.)
+- Le daemon Tor local (port `9052`)
 
-### Windows
+#### Méthode 2 : Archive tar.gz
 
-Dans un terminal PowerShell :
+```bash
+# 1. Télécharger l'archive depuis les releases GitHub ou la construire
+npm run package:linux
+
+# 2. Extraire l'archive
+tar -xzf dist/Deadcord-Linux-x64.tar.gz
+cd Deadcord
+
+# 3. Lancer (nécessite Electron installé sur le système)
+./bin/deadcord
+# ou avec Electron global :
+electron . --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland
+```
+
+#### Vérifier que Tor fonctionne
+
+Après le lancement, ouvrez **Paramètres > Deadcord** et vérifiez que le badge affiche `TOR ACTIF [9052]`. Si le kill-switch est activé (rouge), Tor n'a pas terminé son bootstrap : attendez quelques instants ou vérifiez que le binaire Tor est installé (`which tor`).
+
+---
+
+### 🪟 Windows
+
+#### Méthode 1 : Installeur PowerShell (recommandé)
+
+Ouvrez un terminal PowerShell en tant qu'administrateur :
+
 ```powershell
+# 1. Cloner le dépôt
 git clone git@github.com:deadcow-ghw/Deadcord.git
 cd Deadcord
+
+# 2. Lancer l'installeur
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
-Vous pouvez ensuite lancer Deadcord en double-cliquant sur le raccourci créé sur votre Bureau ou via `deadcord.bat`.
 
-### Android
+L'installeur :
+- Télécharge et installe le binaire Tor officiel (Expert Bundle) dans `%LOCALAPPDATA%\Deadcord\tor\`
+- Crée un raccourci sur votre Bureau
+- Vous propose d'activer le pack d'extensions Vencord recommandé
 
-1. Téléchargez le fichier `Deadcord-Android.apk` depuis le dossier `dist/` ou les releases GitHub.
-2. Installez l'APK sur votre smartphone Android.
-3. Installez **Orbot** (Tor pour Android) depuis F-Droid ou Google Play.
-4. Lancez Orbot, activez Tor (ou le mode VPN Orbot).
-5. Ouvrez **Deadcord** : le badge affiche `TOR ACTIF [9050]` et votre navigation Discord est 100% chiffrée par Tor avec nettoyeur d'EXIF mobile intégré.
+#### Méthode 2 : Lancement direct avec Electron
+
+```powershell
+# Si Electron est installé globalement
+npm install -g electron
+electron . --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer
+
+# Ou via le fichier batch
+deadcord.bat
+```
+
+#### Vérifier que Tor fonctionne
+
+Ouvrez **Paramètres > Deadcord** et vérifiez que le badge affiche `TOR ACTIF [9052]`. Le binaire Tor se trouve dans `%LOCALAPPDATA%\Deadcord\tor\tor.exe`.
+
+---
+
+### 📱 Android
+
+#### Étape 1 : Installer l'APK
+
+1. Téléchargez le fichier `Deadcord-Android.apk` depuis le dossier `dist/` ou les [releases GitHub](https://github.com/deadcow-ghw/Deadcord/releases/latest).
+2. Sur votre téléphone, activez l'installation d'applications provenant de sources inconnues (Paramètres > Sécurité > Sources inconnues).
+3. Ouvrez le fichier APK et installez-le.
+
+#### Étape 2 : Installer et configurer Orbot (Tor pour Android)
+
+1. Installez **Orbot** depuis [F-Droid](https://f-droid.org/packages/org.torproject.android/) ou le Google Play Store.
+2. Lancez Orbot et appuyez sur le gros bouton pour démarrer Tor.
+3. Choisissez le mode **VPN** (recommandé) pour que tout le trafic de Deadcord passe par Tor.
+4. Attendez que Orbot indique que Tor est connecté.
+
+#### Étape 3 : Lancer Deadcord
+
+1. Ouvrez l'application **Deadcord**.
+2. Le badge en haut des paramètres doit afficher `TOR ACTIF [9050]`.
+3. Votre navigation Discord est maintenant 100% chiffrée par Tor, avec le nettoyeur d'EXIF mobile intégré.
+
+---
+
+### 🔑 Configuration initiale (toutes plateformes)
+
+Lors du premier lancement :
+
+1. **Identité client** : Dans *Paramètres > Deadcord > Identité Client*, sélectionnez **Discord Client — Linux Desktop** (ou Windows Desktop). C'est la valeur par défaut et elle est nécessaire pour voir vos jeux, Spotify et Rich Presence sur les autres clients Discord.
+2. **Chiffrement E2EE** : Dans *Paramètres > Deadcord > Chiffrement de Bout-en-Bout*, définissez une clé secrète partagée. Cette clé sera nécessaire pour déchiffrer les messages commençant par `!e `. **Ne la partagez avec personne.**
+3. **Pack Vencord** : Cliquez sur **Activer le Pack Recommandé** pour activer NoTrack, ClearURLs, Translate, VoiceMessages, etc.
+4. **Raccourcis** : Retenez `Ctrl+1` à `Ctrl+4` pour basculer entre vos 4 profils isolés, et `Ctrl+Shift+X` pour le Panic Button d'urgence.
+
+---
+
+### 🔄 Mise à jour
+
+Deadcord inclut un vérificateur de mise à jour intégré :
+
+1. Ouvrez **Paramètres > Deadcord > Mise à jour Deadcord & Vencord**.
+2. Cliquez sur **Vérifier les mises à jour**.
+3. Si une nouvelle version est disponible, cliquez sur **Télécharger** pour ouvrir la page GitHub Releases.
+4. Pour mettre à jour Vencord, cliquez sur **Mettre à jour Vencord** : l'archive sera téléchargée dans `vencord/`. Remplacez alors les fichiers `vencordDesktop*.js` et `.css` manuellement, puis relancez Deadcord.
+
+Vous pouvez également consulter les [releases GitHub](https://github.com/deadcow-ghw/Deadcord/releases/latest) pour télécharger directement la dernière version de votre plateforme.
+
+---
+
+### 🛠️ Dépannage
+
+| Problème | Solution |
+|----------|----------|
+| `TOR DESACTIF` ou kill-switch rouge | Vérifiez que Tor est installé et lancé. Sur Linux : `which tor`. Sur Windows : vérifiez `%LOCALAPPDATA%\Deadcord\tor\tor.exe`. Sur Android : vérifiez qu'Orbot est actif. |
+| Deadcord ne se lance pas | Vérifiez que Electron est installé (`electron --version`) ou utilisez les installeurs dédiés. |
+| Les jeux n'apparaissent pas dans Discord | Vérifiez que l'identité client est sur `Discord Client — Linux/Windows Desktop`, pas `Navigateur Web — Chrome`. |
+| E2EE ne déchiffre pas | Vérifiez que la clé E2EE est identique des deux côtés et configurée dans *Paramètres > Deadcord > Chiffrement E2EE*. |
+| Impossible de vérifier les mises à jour | Vérifiez votre connexion Internet et que GitHub est accessible. |
 
 ---
 
