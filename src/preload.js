@@ -493,7 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
 const vesktopNative = {
     app: {
         relaunch: () => ipcRenderer.invoke("deadcord:relaunch"),
-        getVersion: () => "1.4.0",
+        getVersion: () => "1.5.0",
         setBadgeCount: () => {},
         supportsWindowsTransparency: () => false,
         getEnableHardwareAcceleration: () => true,

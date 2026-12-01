@@ -1,7 +1,7 @@
 (function () {
     "use strict";
 
-    const CURRENT_VERSION = "1.4.0";
+    const CURRENT_VERSION = "1.5.0";
 
     const activeActivities = new Map();
     const appMetaCache = new Map();

@@ -27,7 +27,7 @@ const configuredDownloadSessions = new WeakSet();
 
 const configPath = path.join(app.getPath("userData"), "config.json");
 
-const CURRENT_VERSION = "1.4.0";
+const CURRENT_VERSION = "1.5.0";
 const GITHUB_REPO = "deadcow-ghw/Deadcord";
 const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}`;
 const VENCORD_REPO = "Vendicated/Vencord";
