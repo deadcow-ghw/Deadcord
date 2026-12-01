@@ -25,6 +25,9 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -39,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var tvTorBadge: TextView
     private lateinit var btnMenu: ImageButton
+    private lateinit var topBar: LinearLayout
     private lateinit var torWarningBanner: LinearLayout
     private lateinit var btnLaunchOrbot: Button
     private lateinit var btnRetryTor: Button
@@ -73,6 +77,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
         prefs = getSharedPreferences("deadcord_prefs", Context.MODE_PRIVATE)
@@ -81,14 +86,36 @@ class MainActivity : AppCompatActivity() {
         progressBar = findViewById(R.id.progressBar)
         tvTorBadge = findViewById(R.id.tvTorBadge)
         btnMenu = findViewById(R.id.btnMenu)
+        topBar = findViewById(R.id.topBar)
         torWarningBanner = findViewById(R.id.torWarningBanner)
         btnLaunchOrbot = findViewById(R.id.btnLaunchOrbot)
         btnRetryTor = findViewById(R.id.btnRetryTor)
         btnDirectMode = findViewById(R.id.btnDirectMode)
 
+        applyWindowInsets()
+
         setupWebView()
         setupListeners()
         applyProxyAndCheckTor()
+    }
+
+    private fun applyWindowInsets() {
+        val root = findViewById<View>(R.id.rootLayout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            // La top bar absorbe l'encoche + la barre d'état, la racine absorbe la barre de navigation
+            topBar.setPadding(
+                topBar.paddingLeft,
+                bars.top,
+                topBar.paddingRight,
+                topBar.paddingBottom
+            )
+            view.setPadding(bars.left, 0, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(findViewById(R.id.rootLayout))
     }
 
     private fun setupWebView() {
