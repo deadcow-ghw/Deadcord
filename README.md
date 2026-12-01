@@ -146,8 +146,15 @@ Les versions précédentes ou certains clients modifiés tiers rencontraient deu
 
 ### 7. Pack Extensions Axé Confidentialité (Vencord)
 
-Vencord est **intégré nativement** dans Deadcord (dossier `vencord/` pré-configuré). Les extensions sont activées par défaut via l'installateur :
+Vencord est **intégré nativement** dans Deadcord (dossier `vencord/` pré-configuré). Les extensions sont activées par défaut via l'installateur.
 
+**Pour accéder aux paramètres Vencord natifs (comme sur le client Discord officiel) :**
+1. Ouvrez les **Paramètres de Discord** (roue dentée en bas à gauche de l'interface Discord)
+2. Cherchez l'onglet **Vencord** dans la barre latérale des paramètres
+3. Vous y trouverez tous les boutons et toggle Vencord natifs : NoTrack, ClearURLs, Translate, VoiceMessages, VolumeBooster, BetterFolders, TypingTweaks, ImageZoom, FixImagesQuality, etc.
+4. Un onglet **"Deadcord"** supplémentaire est ajouté dans les paramètres Vencord pour configurer Tor, E2EE, les profils, etc.
+
+Les extensions sont activées par défaut via l'installateur :
 - **NoTrack :** Désactivation de la télémétrie interne.
 - **ClearURLs :** Nettoyage des balises de pistage dans les URL.
 - **Translate :** Traduction instantanée des messages.
@@ -155,7 +162,7 @@ Vencord est **intégré nativement** dans Deadcord (dossier `vencord/` pré-conf
 - **FixImagesQuality :** Affichage pleine qualité des images.
 - Et 18 autres extensions (BadgeAPI, CommandsAPI, UserSettingsAPI, etc.)
 
-> Vencord est vérifié présent au démarrage. Aucun bouton "Deadcord" n'est injecté dans l'interface Discord : toutes les fonctionnalités sont accessibles via les raccourcis clavier et l'API `DeadcordNative` exposée dans le contexte de rendu.
+> Vencord est vérifié présent au démarrage. Les boutons et menu Vencord natifs s'affichent dans les paramètres Discord (onglet Vencord), exactement comme sur le client Discord officiel avec Vencord installé.
 
 ---
 
