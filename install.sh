@@ -4,7 +4,7 @@ set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="$HOME/.local/share/deadcord"
 
-echo "=== Installation de Deadcord v1.4.0 ==="
+echo "=== Installation de Deadcord v1.5.0 ==="
 
 mkdir -p "$HOME/.local/bin"
 mkdir -p "$HOME/.local/share/applications"

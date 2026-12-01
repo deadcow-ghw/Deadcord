@@ -1,11 +1,11 @@
-# Deadcord v1.4.0 - Script d'installation Windows
+# Deadcord v1.5.0 - Script d'installation Windows
 $ErrorActionPreference = "Stop"
 
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $LocalApp = [System.IO.Path]::Combine($env:LOCALAPPDATA, "Deadcord")
 $TorDir = [System.IO.Path]::Combine($LocalApp, "tor")
 
-Write-Host "=== Installation de Deadcord v1.3.0 pour Windows ===" -ForegroundColor Cyan
+Write-Host "=== Installation de Deadcord v1.5.0 pour Windows ===" -ForegroundColor Cyan
 
 if (-not (Test-Path $TorDir)) {
     New-Item -ItemType Directory -Path $TorDir -Force | Out-Null
