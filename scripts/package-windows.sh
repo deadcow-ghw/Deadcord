@@ -21,6 +21,12 @@ cp "$ROOT/deadcord.bat" "$DIST_DIR/"
 # --- Script d'installation automatique (Tor auto, raccourci, Vencord) ---
 cp "$ROOT/install.ps1" "$DIST_DIR/"
 
+# --- Code source (main.js, preload.js, renderer, etc.) ---
+cp -r "$ROOT/src" "$DIST_DIR/src"
+
+# --- Extensions Vencord (integrees dans tous les builds) ---
+cp -r "$ROOT/vencord" "$DIST_DIR/vencord"
+
 # --- Ressources ---
 [ -f "$ROOT/deadcord.ico" ] && cp "$ROOT/deadcord.ico" "$DIST_DIR/"
 [ -f "$ROOT/deadcord.png" ] && cp "$ROOT/deadcord.png" "$DIST_DIR/"

@@ -66,6 +66,9 @@ Disponible sur **Linux**, **Windows** et désormais **Android**, Deadcord intèg
 
 La version **1.5.0** introduit le packaging multi-format (AppImage Linux, .exe/NSIS Windows via electron-builder, APK Android) ainsi que l'intégration complète de Vencord et le système de mise à jour automatique.
 
+> **[Télécharger la release v1.5.0 sur GitHub](https://github.com/deadcow-ghw/Deadcord/releases/tag/v1.5.1)**
+
+
 ---
 
 ## Tableau Comparatif

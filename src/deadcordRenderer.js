@@ -883,4 +883,34 @@
 
     initGameActivityBridge();
     initDeadcordSettings();
+
+    // Bouton Vencord visible et independant dans l'interface Discord
+    function injectVencordButton() {
+        if (document.getElementById("deadcord-vencord-btn")) return;
+        const btn = document.createElement("button");
+        btn.id = "deadcord-vencord-btn";
+        btn.title = "Pack d'extensions Vencord - Deadcord";
+        btn.innerHTML = "<strong>Vencord</strong>";
+        btn.style.cssText = "position:fixed;bottom:24px;right:24px;z-index:2147483647;background:linear-gradient(135deg,#5865F2,#4752C4);color:#fff;border:none;border-radius:10px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(88,101,242,0.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);transition:transform 0.15s,box-shadow 0.15s;";
+        btn.onmouseenter = () => { btn.style.transform = "scale(1.05)"; btn.style.boxShadow = "0 8px 24px rgba(88,101,242,0.55)"; };
+        btn.onmouseleave = () => { btn.style.transform = "scale(1)"; btn.style.boxShadow = "0 6px 20px rgba(88,101,242,0.45)"; };
+        btn.onclick = async () => {
+            try {
+                if (window.DeadcordNative?.applyVencordPreset) {
+                    const ok = await window.DeadcordNative.applyVencordPreset(true);
+                    if (ok) {
+                        alert("Pack d'extensions Vencord active avec succes !\n\nExtensions : NoTrack, ClearURLs, Translate, VoiceMessages, VolumeBooster, BetterFolders, TypingTweaks, ImageZoom, FixImagesQuality, etc.\n\nRechargez Discord (Ctrl+R) pour appliquer.");
+                    } else {
+                        alert("Impossible d'activer le pack Vencord.");
+                    }
+                } else {
+                    alert("L'API DeadcordNative n'est pas encore disponible. Rechargez Discord et reessayez.");
+                }
+            } catch (_) {
+                alert("Erreur lors de l'activation de Vencord.");
+            }
+        };
+        document.body?.appendChild(btn);
+    }
+    setTimeout(injectVencordButton, 4000);
 })();
