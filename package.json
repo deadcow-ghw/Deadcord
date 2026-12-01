@@ -35,8 +35,90 @@
     "start": "electron . --enable-features=UseOzonePlatform,WebRTCPipeWireCapturer --ozone-platform=wayland",
     "package:linux": "bash scripts/package-linux.sh",
     "package:windows": "bash scripts/package-windows.sh",
-    "package:android": "cd android && export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} && bash ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../dist/Deadcord-Android.apk"
+    "package:android": "cd android && export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} && bash ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../dist/Deadcord-Android.apk",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux AppImage,tar.gz,deb",
+    "dist:win": "electron-builder --win nsis,zip",
+    "publish": "electron-builder --publish always"
+  },
+  "build": {
+    "appId": "org.deadcow.deadcord",
+    "productName": "Deadcord",
+    "electronVersion": "43.8.3",
+    "copyright": "Deadcow Security Lab",
+    "directories": {
+      "app": ".",
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "vencord/**/*",
+      "bin/**/*",
+      "deadcord.svg",
+      "deadcord.png",
+      "deadcord.desktop",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "publisherName": "Deadcow Security Lab"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "tar.gz",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Network;InstantMessaging;Chat",
+      "desktop": {
+        "Name": "Deadcord",
+        "GenericName": "Client Discord Sécurisé & Anti-Tracking",
+        "Comment": "Client Discord durci avec routage Tor fail-closed, multi-comptes et anti-télémétrie",
+        "Keywords": "discord;deadcord;vencord;privacy;tor;chat",
+        "StartupWMClass": "deadcord"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Deadcord"
+    },
+    "appImage": {
+      "description": "Client Discord durci avec routage Tor fail-closed"
+    },
+    "deb": {
+      "synopsis": "Privacy-hardened Discord client with mandatory Tor onion routing",
+      "packageCategory": "net",
+      "priority": "optional"
+    }
   },
   "author": "Deadcow Security Lab",
-  "license": "GPL-3.0"
+  "license": "GPL-3.0",
+  "devDependencies": {
+    "electron-builder": "^24.13.3"
+  }
 }
