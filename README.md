@@ -183,31 +183,24 @@ Les extensions sont activées par défaut via l'installateur :
 
 ## Interface & Paramètres Deadcord
 
-Deadcord ne modifie pas l'interface visuelle de Discord (pas de bouton Deadcord injecté dans l'UI). Les paramètres se gèrent via l'API interne exposée sous `window.DeadcordNative` et les raccourcis clavier.
+Deadcord ajoute un **bouton flottant ⚡ Deadcord** en bas à droite de l'interface Discord. Cliquez dessus pour ouvrir le panneau de paramètres Deadcord :
 
-### Actions disponibles via l'API DeadcordNative
+- **Clé E2EE** : rentrez votre clé secrète pour chiffrer/déchiffrer les DMs avec `!e`
+- **Statut Tor** : vérifie si Tor est actif (port 9052, kill-switch)
+- **Vencord** : active le pack recommandé (NoTrack, ClearURLs, Translate, VoiceMessages, etc.)
+- **Circuit Tor** : renouvelle le circuit Tor (NEWNYM)
+- **Mises à jour** : vérifie une nouvelle version sur GitHub
+- **Panic Button** : purge totale + fermeture d'urgence (Ctrl+Shift+X)
 
-| Action | Description |
-| :--- | :--- |
-| `getConfig()` | Récupère la configuration actuelle (Tor, E2EE, Stream, etc.) |
-| `saveConfig(cfg)` | Sauvegarde la configuration (clé E2EE, FPS, résolution, identité client...) |
-| `setE2EEKey(key)` | Définit la clé de chiffrement E2EE v2 |
-| `encryptE2EEMessage(text)` | Chiffre un message avec `!e ` |
-| `decryptE2EEMessage(cipher)` | Déchiffre un message `[DEAD-E2EE2:...]` |
-| `applyVencordPreset(enabled)` | Active/désactive le pack d'extensions Vencord |
-| `getVencordPresetStatus()` | Retourne si Vencord est actif |
-| `renewTorCircuit()` | Force un nouveau circuit Tor (NEWNYM) |
-| `clearClipboard()` | Efface le presse-papiers |
-| `triggerPanic()` | Panic Button (purge totale + fermeture) |
-| `checkForUpdates()` | Vérifie une nouvelle version sur GitHub |
-| `downloadUpdate(url)` | Télécharge une mise à jour |
-| `updateVencord()` | Met à jour les extensions Vencord |
-| `switchProfile(profileId)` | Change de profil (p1, p2, p3, incognito) |
-| `getActiveProfile()` | Retourne le profil actuel |
-| `getPrivacyStats()` | Statistiques de confidentialité (EXIF nettoyés, statut Tor...) |
-| `purgeSession()` | Purge la session active |
-| `reload()` / `relaunch()` | Recharge ou redémarre l'application |
-| `minimize()` / `maximize()` / `close()` | Contrôle de la fenêtre |
+### Où trouver les boutons Vencord natifs ?
+
+Vencord est **intégré nativement** dans Deadcord. Pour accéder à tous les boutons et toggle Vencord (comme sur le client Discord officiel) :
+
+1. Ouvrez les **Paramètres de Discord** (roue dentée ⚙️ en bas à gauche de l'interface)
+2. Cherchez l'onglet **Vencord** dans la barre latérale des paramètres
+3. Vous y trouverez tous les boutons Vencord : **NoTrack, ClearURLs, Translate, VoiceMessages, VolumeBooster, BetterFolders, TypingTweaks, ImageZoom, FixImagesQuality**, etc.
+
+> Les extensions Vencord sont activées par défaut via l'installateur. Si l'onglet Vencord n'apparaît pas, rechargez Discord (Ctrl+R) ou cliquez sur "Activer le Pack Recommandé" depuis le bouton ⚡ Deadcord flottant.
 
 ---
 
