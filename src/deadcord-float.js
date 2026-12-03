@@ -2,19 +2,33 @@
     if (document.getElementById("deadcord-floating-btn")) return;
 
     // ============================================================
-    // MÉTHODES D'ACTIVATION VENCORD (fallback en cascade)
+    // MÉTHODES D'ACTIVATION VENCORD (fallback en cascade avec retry)
     // ============================================================
+    async function waitForVencord(maxAttempts = 20, delayMs = 500) {
+        for (let i = 0; i < maxAttempts; i++) {
+            // Vérifier si l'une des API Vencord est disponible
+            if (window.DeadcordNative?.applyVencordPreset) return "deadcordNative";
+            if (window.VencordNative?.settings?.set) return "vencordNative";
+            if (window.Vencord?.Plugins?.plugins?.Settings) return "vencordWebpack";
+            await new Promise(r => setTimeout(r, delayMs));
+        }
+        return null;
+    }
+
     async function activateVencord() {
-        // Méthode 1 : DeadcordNative (IPC vers main.js)
-        if (window.DeadcordNative?.applyVencordPreset) {
+        const method = await waitForVencord();
+        if (!method) return { ok: false, error: "Vencord non détecté après 10s. Rechargez Discord (Ctrl+R)." };
+
+        // Méthode 1 : DeadcordNative (IPC vers le processus main)
+        if (method === "deadcordNative" && window.DeadcordNative?.applyVencordPreset) {
             try {
                 const ok = await window.DeadcordNative.applyVencordPreset(true);
                 if (ok) return { ok: true, method: "DeadcordNative" };
             } catch (_) {}
         }
 
-        // Méthode 2 : VencordNative (exposé par vencordDesktopPreload.js)
-        if (window.VencordNative?.settings?.set) {
+        // Méthode 2 : VencordNative (API directe de Vencord)
+        if (method === "vencordNative" && window.VencordNative?.settings?.set) {
             try {
                 await window.VencordNative.settings.set("plugins", {
                     NoTrack: { enabled: true },
@@ -41,8 +55,8 @@
             } catch (_) {}
         }
 
-        // Méthode 3 : window.Vencord (exposé par vencordDesktopRenderer.js)
-        if (window.Vencord?.Plugins?.plugins?.Settings) {
+        // Méthode 3 : Vencord.Webpack (accès direct aux plugins)
+        if (method === "vencordWebpack" && window.Vencord?.Plugins?.plugins?.Settings) {
             try {
                 const Settings = window.Vencord.Plugins.plugins.Settings;
                 if (!Settings.customEntries) Settings.customEntries = [];
@@ -63,7 +77,7 @@
             } catch (_) {}
         }
 
-        return { ok: false, method: "aucune" };
+        return { ok: false, error: "Aucune méthode Vencord n'a fonctionné" };
     }
 
     async function getVencordStatus() {
@@ -117,7 +131,7 @@
         // Titre
         const title = document.createElement("div");
         title.style.cssText = "font-size:17px;font-weight:700;color:#f2f3f5;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:-0.5px;";
-        title.innerHTML = "⚡ <strong style='color:#5865F2'>Deadcord</strong> <span style='font-size:12px;font-weight:500;color:#949ba4;'>v1.5.8</span>";
+        title.innerHTML = "⚡ <strong style='color:#5865F2'>Deadcord</strong> <span style='font-size:12px;font-weight:500;color:#949ba4;'>v1.5.9</span>";
         panel.appendChild(title);
 
         // Ligne séparatrice
@@ -234,6 +248,11 @@
             } catch (_) {}
         }
 
+        function showStatus(msg, type) {
+            status.textContent = msg;
+            status.style.color = type === "success" ? "#23a55a" : type === "error" ? "#f23f43" : type === "warning" ? "#faa81a" : type === "info" ? "#5865F2" : "#949ba4";
+        }
+
         document.getElementById("deadcord-save-e2ee").onclick = async () => {
             const input = document.getElementById("deadcord-e2ee-key");
             const key = input.value.trim();
@@ -266,7 +285,7 @@
                     btn.style.background = "linear-gradient(135deg,#23a55A 0%,#1d8a4a 100%)";
                     updateStatus();
                 } else {
-                    showStatus("Impossible d'activer Vencord", "error");
+                    showStatus(result.error || "Impossible d'activer Vencord", "error");
                     btnText.textContent = "Vencord : Activer le pack recommandé";
                     btnText.style.color = "#5865F2";
                     btnIcon.textContent = "▶";
@@ -319,11 +338,6 @@
                 window.DeadcordNative?.triggerPanic?.();
             }
         };
-
-        function showStatus(msg, type) {
-            status.textContent = msg;
-            status.style.color = type === "success" ? "#23a55a" : type === "error" ? "#f23f43" : type === "warning" ? "#faa81a" : type === "info" ? "#5865F2" : "#949ba4";
-        }
 
         setInterval(updateStatus, 5000);
     }
