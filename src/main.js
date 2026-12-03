@@ -914,6 +914,19 @@ function createWindow() {
     mainWindow.loadURL("https://discord.com/app", {
         userAgent: identity.webUserAgent
     });
+
+    // Injecter le bouton Deadcord flottant dans le contexte principal de Discord
+    // (worldId: 0 = contexte principal, éléments DOM visibles par la page)
+    const floatScriptPath = path.join(__dirname, "deadcord-float.js");
+    function injectFloatButton() {
+        try {
+            const floatScript = fs.readFileSync(floatScriptPath, "utf-8");
+            mainWindow.webContents.executeJavaScript(floatScript, { worldId: 0 }).catch(() => {});
+        } catch (_) {}
+    }
+    mainWindow.webContents.on("did-finish-load", injectFloatButton);
+    mainWindow.webContents.on("did-navigate-in-page", injectFloatButton);
+
     setupKeyboardShortcuts();
 }
 
