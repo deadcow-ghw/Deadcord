@@ -37,7 +37,7 @@
     "package:windows": "bash scripts/package-windows.sh",
     "package:android": "cd android && export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} && bash ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../dist/Deadcord-Android.apk",
     "dist": "electron-builder",
-    "dist:linux": "electron-builder --linux AppImage,tar.gz,deb",
+    "dist:linux": "electron-builder --linux tar.gz && electron-builder --linux deb && electron-builder --linux appImage",
     "dist:win": "electron-builder --win nsis,zip",
     "publish": "electron-builder --publish always"
   },
@@ -108,5 +108,10 @@
   "license": "GPL-3.0",
   "devDependencies": {
     "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "glob": "14.0.8",
+    "minimatch": "11.0.11",
+    "tar": "8.1.5"
   }
 }
