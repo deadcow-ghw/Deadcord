@@ -137,13 +137,6 @@ const derivedKeyCache = new Map();
 const E2EE_V2_AAD = new TextEncoder().encode("deadcord-e2ee-v2");
 const MAX_E2EE_CIPHER_LEN = 16384;
 
-ipcRenderer.invoke("deadcord:get-e2ee-key").then(key => {
-    if (key && typeof key === "string") {
-        e2eeSecretPassphrase = key;
-        derivedKeyCache.clear();
-    }
-}).catch(() => {});
-
 ipcRenderer.invoke("deadcord:get-config").then(cfg => {
     if (cfg && cfg.hasE2EEKey && !e2eeSecretPassphrase) {
     }

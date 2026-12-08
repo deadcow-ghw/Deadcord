@@ -1087,12 +1087,6 @@ ipcMain.handle("deadcord:get-config", (event) => {
     return { ...safeCfg, hasE2EEKey: Boolean(e2eeKey) };
 });
 
-ipcMain.handle("deadcord:get-e2ee-key", (event) => {
-    if (!isAllowedIpcSender(event)) return null;
-    const cfg = loadConfig();
-    return cfg.e2eeKey || "";
-});
-
 ipcMain.handle("deadcord:save-config", async (event, cfg) => {
     if (!isAllowedIpcSender(event)) return null;
     const prevConfig = { ...userConfig };
@@ -1277,13 +1271,33 @@ ipcMain.handle("deadcord:check-for-updates", async (event) => {
     }
 });
 
+// Mise à jour : seule une URL HTTPS vers les releases GitHub du depot est
+// autorise. Cela evite toute requete SSRF (metadata cloud, localhost, intranet)
+// depuis le processus principal, qui contournerait autrement le filtre
+// webRequest et le kill-switch Tor de l'application.
+const DOWNLOAD_UPDATE_MAX_BYTES = 200 * 1024 * 1024;
+
+function isAllowedUpdateUrl(url) {
+    try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:") return false;
+        if (!parsed.hostname.endsWith("github.com")) return false;
+        return /\/releases\/download\//i.test(parsed.pathname);
+    } catch (_) {
+        return false;
+    }
+}
+
 ipcMain.handle("deadcord:download-update", async (event, url) => {
     if (!isAllowedIpcSender(event)) return null;
-    if (!url || typeof url !== "string") return null;
+    if (!url || typeof url !== "string" || !isAllowedUpdateUrl(url)) return null;
     try {
-        const res = await fetch(url);
+        const res = await fetch(url, { redirect: "follow" });
         if (!res.ok) return null;
+        const contentLength = Number(res.headers.get("content-length") || 0);
+        if (contentLength > 0 && contentLength > DOWNLOAD_UPDATE_MAX_BYTES) return null;
         const buffer = Buffer.from(await res.arrayBuffer());
+        if (buffer.length > DOWNLOAD_UPDATE_MAX_BYTES) return null;
         return { ok: true, size: buffer.length };
     } catch (_) {
         return null;
