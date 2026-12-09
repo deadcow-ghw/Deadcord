@@ -866,62 +866,6 @@
         return true;
     }
 
-    function createFloatingDeadcordButton() {
-        if (document.getElementById("deadcord-floating-btn")) return;
-        const btn = document.createElement("div");
-        btn.id = "deadcord-floating-btn";
-        btn.innerHTML = "⚡";
-        btn.title = "Deadcord — Paramètres de sécurité";
-        Object.assign(btn.style, {
-            position: "fixed",
-            bottom: "24px",
-            right: "24px",
-            width: "56px",
-            height: "56px",
-            background: "linear-gradient(135deg, #5865f2, #4f47c4)",
-            color: "#fff",
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: "24px",
-            fontWeight: "bold",
-            cursor: "pointer",
-            zIndex: "2147483647",
-            boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
-            transition: "transform 0.2s, box-shadow 0.2s",
-            userSelect: "none",
-            backdropFilter: "blur(4px)",
-            border: "1px solid rgba(255,255,255,0.2)"
-        });
-        btn.onmouseenter = () => {
-            btn.style.transform = "scale(1.1)";
-            btn.style.boxShadow = "0 6px 16px rgba(0,0,0,0.5)";
-        };
-        btn.onmouseleave = () => {
-            btn.style.transform = "scale(1)";
-            btn.style.boxShadow = "0 4px 12px rgba(0,0,0,0.4)";
-        };
-        btn.onclick = () => {
-            if (window.DeadcordNative) {
-                if (window.Vencord && window.Vencord.Plugins && window.Vencord.Plugins.plugins && window.Vencord.Plugins.plugins.Settings) {
-                    try {
-                        window.Vencord.Plugins.plugins.Settings.openPanel("deadcord");
-                    } catch (_) {
-                        window.DeadcordNative.getConfig?.().then(() => {
-                            alert("Ouvrez l'onglet Deadcord dans les paramètres Vencord (roue dentée > Vencord > Deadcord).");
-                        });
-                    }
-                } else {
-                    window.DeadcordNative.getConfig?.().then(() => {
-                        alert("Deadcord est actif. Configurez via les paramètres Vencord (onglet Deadcord) ou Ctrl+Shift+X pour le Panic Button.");
-                    });
-                }
-            }
-        };
-        document.body.appendChild(btn);
-    }
-
     function initDeadcordIntegration() {
         let tried = 0;
         const maxTries = 100;
@@ -933,7 +877,6 @@
                 success = addDeadcordTabToVencord() || success;
             }
 
-            createFloatingDeadcordButton();
 
             if (success || tried >= maxTries) {
                 clearInterval(interval);

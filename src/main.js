@@ -351,6 +351,14 @@ function markTorReady() {
     torBootstrapped = true;
     consecutiveTorFailures = 0;
     privacyShield.setKillSwitch(false);
+    // Reappliquer le proxy Tor a toutes les sessions actives des le retour de Tor
+    // pour eviter les deconnexions quand Tor redemarre ou devient disponible.
+    Object.values(PROFILES).forEach((prof) => {
+        try {
+            const sess = session.fromPartition(prof.partition);
+            applyProxyToSession(sess).catch(() => {});
+        } catch (_) {}
+    });
     notifyTorStatus();
 }
 
