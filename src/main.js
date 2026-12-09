@@ -583,20 +583,20 @@ function startTorMonitor() {
             notifyTorStatus();
             return;
         }
-        const ok = await probeTorPort(2500);
+        const ok = await probeTorPort(5000);
         if (torSocketIsUsable(ok)) {
             consecutiveTorFailures = 0;
             if (!torReady) markTorReady();
         } else {
             consecutiveTorFailures++;
-            if (consecutiveTorFailures >= 2) {
+            if (consecutiveTorFailures >= 5) {
                 torReady = false;
                 torBootstrapped = false;
                 privacyShield.setKillSwitch(true);
                 notifyTorStatus();
             }
         }
-    }, 4000);
+    }, 5000);
 }
 
 const gameActivity = new GameActivityManager(app.getPath("userData"));
@@ -1371,7 +1371,7 @@ app.on("second-instance", () => {
 app.whenReady().then(async () => {
     if (userConfig.torEnabled) {
         await startTorDaemon();
-        await waitForTorReady(12000);
+        await waitForTorReady(25000);
     }
     startTorMonitor();
     gameActivity.start();
